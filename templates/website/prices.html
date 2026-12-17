@@ -1,0 +1,15 @@
+{% extends "page.html" %}
+{% load business %}
+{% block title %}Cleaning prices in Melbourne, Nep-Axis{% endblock %}
+{% block description %}Example prices for house, end of lease and deep cleaning in Melbourne, by the size of your home.{% endblock %}
+{% block heading %}Cleaning prices{% endblock %}
+{% block lead %}<p class="lead">Find a home like yours, then use the calculator for your exact rooms.</p>{% endblock %}
+{% block page %}
+<section class="band"><div class="in"><h2>Prices by home size</h2><div class="plans">
+{% for guide in guides %}<div><h3><a href="{{ guide.service.get_absolute_url }}">{{ guide.service.name }}</a></h3><dl>{% for size, price in guide.rows %}<dt>{{ size }}</dt><dd>{{ price|dollars }}</dd>{% endfor %}</dl><a class="btn" href="{% url 'home' %}?service={{ guide.service.slug }}#price">Get my price</a></div>{% endfor %}</div>
+<p class="note after">Prices in Australian dollars, for one clean without extras. The online price is an estimate. If the place needs more work than usual, we tell you the new price before we start.</p></div></section>
+<section id="all" class="band types"><div class="in"><h2>Every type of clean</h2>{% include "website/parts/type_table.html" %}{% include "website/parts/type_note.html" %}</div></section>
+{% if regular %}<section class="band soft"><div class="in"><h2>House cleaning, by how often</h2><p class="after">The price of each visit.</p><div class="scroll" tabindex="0" role="region" aria-label="House cleaning prices by how often"><table><thead><tr><th scope="col">Home</th>{% for frequency in frequencies %}<th scope="col">{{ frequency.name }}</th>{% endfor %}</tr></thead><tbody>{% for size, row in regular %}<tr><th scope="row">{{ size }}</th>{% for price in row %}<td>{{ price|dollars }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div></section>{% endif %}
+<section class="band"><div class="in split">{% if extras %}<div class="text"><h2>Extras</h2><p>These are not in the calculator. Message us and we add them to your booking.</p><dl class="lines">{% for extra in extras %}<dt>{{ extra.name }}{% if extra.per_bedroom %}, for each bedroom{% endif %}</dt><dd>+ {{ extra.price|dollars }}</dd>{% endfor %}</dl></div>{% endif %}
+{% if quoted %}<aside class="card"><h2>Priced by quote</h2>{% for service in quoted %}<p><a href="{{ service.get_absolute_url }}">{{ service.name }}</a>: {{ service.description }}</p>{% endfor %}<p>Tell us the suburb, the size and how often, and send photos if you can.</p><a class="btn" href="{{ business|whatsapp:"Hi Nep-Axis, I need a commercial cleaning quote." }}">Get a quote on WhatsApp</a></aside>{% endif %}</div></section>
+{% endblock %}

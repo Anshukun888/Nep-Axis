@@ -1,7 +1,7 @@
 from django import forms
 
 from .availability import bookable_range, day_problem, next_open_day
-from .models import BusinessSettings, Extra, Frequency, Service, TimeSlot
+from .models import Booking, BusinessSettings, Frequency, Service, TimeSlot
 from .phones import validate_phone
 
 MAX_BEDROOMS = 6
@@ -16,15 +16,22 @@ def bookable_services():
 
 class BookingForm(forms.Form):
     service = forms.ModelChoiceField(
-        Service.objects.none(), to_field_name="slug", empty_label=None, widget=forms.RadioSelect(IN_CALCULATOR)
+        Service.objects.none(),
+        to_field_name="slug",
+        empty_label=None,
+        widget=forms.RadioSelect(IN_CALCULATOR),
+        error_messages={"required": "Choose a type of clean."},
     )
     bedrooms = forms.IntegerField(min_value=0, max_value=MAX_BEDROOMS, initial=2, widget=forms.HiddenInput)
     bathrooms = forms.IntegerField(min_value=1, max_value=MAX_BATHROOMS, initial=1, widget=forms.HiddenInput)
     frequency = forms.ModelChoiceField(
         Frequency.objects.none(), required=False, empty_label=None, widget=forms.RadioSelect(IN_CALCULATOR)
     )
-    extras = forms.ModelMultipleChoiceField(
-        Extra.objects.none(), required=False, widget=forms.CheckboxSelectMultiple(IN_CALCULATOR)
+    # Saved for staff only. The website never says whether it knows the customer.
+    customer_says = forms.ChoiceField(
+        label="Have you booked with us before?",
+        choices=[("", "Choose an answer"), *Booking.CustomerSays.choices],
+        error_messages={"required": "Tell us if you are a new customer."},
     )
     name = forms.CharField(
         label="Full name",
@@ -69,19 +76,19 @@ class BookingForm(forms.Form):
         services = bookable_services()
         self.fields["service"].queryset = services
         self.fields["frequency"].queryset = Frequency.objects.filter(active=True)
-        self.fields["extras"].queryset = Extra.objects.filter(active=True)
         self.fields["slot"].queryset = TimeSlot.objects.filter(active=True)
 
         first, last = bookable_range(self.settings_row)
         self.fields["date"].widget.attrs.update({"min": first.isoformat(), "max": last.isoformat()})
         if self.is_bound:
             return
-        service = services.first()
+        # Nothing is chosen for the customer, except by links such as /?service=house-cleaning.
+        chosen = services.filter(slug=self.initial.get("service", "")).first()
+        self.initial["service"] = chosen.slug if chosen else None
+        service = chosen or services.first()
         if service:
-            self.initial["service"] = service.slug
             self.initial["date"] = next_open_day(service, self.settings_row) or first
         self.initial["frequency"] = self.fields["frequency"].queryset.first()
-        self.initial["extras"] = list(self.fields["extras"].queryset[:1])
 
     def clean_date(self):
         day = self.cleaned_data["date"]

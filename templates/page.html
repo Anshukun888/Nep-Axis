@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{# The frame for every page after the home page: a blue heading, then the content. #}
+{% block content %}
+<main class="page">
+<div class="top band"><div class="in">{% block crumbs %}{% endblock %}<h1>{% block heading %}{% endblock %}</h1>{% block lead %}{% endblock %}</div></div>
+{% block page %}{% endblock %}
+</main>
+{% endblock %}

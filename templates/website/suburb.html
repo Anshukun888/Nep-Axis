@@ -1,0 +1,17 @@
+{% extends "page.html" %}
+{% load business pages %}
+{% block title %}Cleaning in {{ suburb.name }}{% if suburb.postcode %} {{ suburb.postcode }}{% endif %}, Nep-Axis{% endblock %}
+{% block description %}House, end of lease and deep cleaning in {{ suburb.name }}, with local tips before you book.{% endblock %}
+{% block crumbs %}<nav class="crumbs" aria-label="You are here"><a href="{% url 'suburbs' %}">Suburbs</a></nav>{% endblock %}
+{% block heading %}Cleaning in {{ suburb.name }}{% endblock %}
+{% block page %}
+<section class="band"><div class="in split"><div class="text">
+{{ suburb.about|linebreaks }}
+{% if suburb.tips %}<h2>Tips for {{ suburb.name }}</h2><ul class="dots">{% for tip in suburb.tips|points %}<li>{{ tip }}</li>{% endfor %}</ul>{% endif %}
+</div>
+<aside class="card"><h2>Book in {{ suburb.name }}</h2>{% if suburb.postcode or suburb.council %}<dl>{% if suburb.postcode %}<dt>Postcode</dt><dd>{{ suburb.postcode }}</dd>{% endif %}{% if suburb.council %}<dt>Council</dt><dd>{{ suburb.council }}</dd>{% endif %}</dl>{% endif %}
+<p>Choose your rooms, see the price and pick a time. It takes a name, a phone number and an email address. We ask for the street address later.</p>
+<a class="btn" href="{% url 'home' %}?suburb={{ suburb.slug }}#price">Get my price</a></aside></div></section>
+<section class="band deep"><div class="in"><h2>What we clean in {{ suburb.name }}</h2>{% include "website/parts/service_list.html" %}</div></section>
+{% if nearby %}<section class="band"><div class="in"><h2>Suburbs close by</h2><ul class="names">{% for other in nearby %}<li><a href="{{ other.get_absolute_url }}">{{ other.name }}</a></li>{% endfor %}</ul></div></section>{% endif %}
+{% endblock %}

@@ -9,7 +9,7 @@ if not exist "%PY%" (
     python -m venv .venv || goto :error
 )
 
-"%PY%" -c "import django, dotenv, whitenoise" >nul 2>&1
+"%PY%" -c "import django, dotenv, whitenoise, PIL" >nul 2>&1
 if errorlevel 1 (
     echo Installing packages. This needs internet and can take a minute ...
     "%PY%" -m pip install -r requirements.txt || goto :error

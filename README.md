@@ -43,6 +43,16 @@ Add `--reset-passwords` to set the logins back to the passwords in `.env`.
     python manage.py send_reminders      Emails the owner about bookings waiting 24 hours. Schedule it every hour.
     python manage.py sendtestemail you@example.com
 
+## Pages, blog and photos
+
+Log in at http://127.0.0.1:8000/admin/ as the owner to change the texts of the service and suburb pages, questions,
+blog posts and before and after photos. Location and other hidden data are removed from every uploaded photo.
+
+Uploads go to `media/`. Django shows them only while DEBUG is on. On the live server, Nginx must serve `/media/`
+from that folder. Include the folder in your backups.
+
+To see the error pages while building, open /preview-404/ and /preview-500/
+
 ## Where things are
 
     config/                        Django settings and main URLs
@@ -53,6 +63,8 @@ Add `--reset-passwords` to set the logins back to the passwords in `.env`.
     templates/partials/            Header, footer, logo
     templates/website/home.html    Home page, made of the sections below
     templates/website/sections/    One file for each section
+    templates/page.html            Frame for every other page: blue heading, then the content
+    website/photos.py              Removes hidden data from uploaded photos
     static/css/                    One stylesheet for each part of the page
     static/js/showcase.js          Before/after slider and the moving home
     static/js/crew.js              The moving workers

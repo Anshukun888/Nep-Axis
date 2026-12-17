@@ -131,6 +131,8 @@ def build(log, connection):
         context |= {"heading": heading, "text": text, "link": full_url(log.booking.get_absolute_url())}
         template = "customer"
     elif log.kind == Kind.OWNER_NEW:
+        if log.booking.customer_says:
+            context["details"].append(("Customer says", log.booking.get_customer_says_display()))
         waiting = log.booking.status == Booking.Status.NEW
         subject = f"New booking {log.booking.number}" + (" is waiting for your answer" if waiting else "")
         path = reverse("office_booking", args=[log.booking.pk])

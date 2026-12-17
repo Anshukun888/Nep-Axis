@@ -6,20 +6,28 @@ from django.db import models, transaction
 from django.db.models import Exists, F, OuterRef, Q
 from django.urls import reverse
 
+from .instagram import instagram_link, validate_instagram
 from .phones import call_link, normalise_phone, validate_phone, whatsapp_link
 
 # House cleaning has its own rules: repeat discounts and automatic confirmation.
 HOUSE_CLEANING_SLUG = "house-cleaning"
 
 
-def price_field(**kwargs):
-    return models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(0)], **kwargs)
+def price_field(*args, **kwargs):
+    return models.DecimalField(*args, max_digits=8, decimal_places=2, validators=[MinValueValidator(0)], **kwargs)
 
 
 class Service(models.Model):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=100, unique=True)
     description = models.TextField(blank=True)
+    best_for = models.CharField(
+        max_length=150, blank=True, help_text='One sentence for the guide "Which clean do I need?"'
+    )
+    usual_time = models.CharField(max_length=40, blank=True, help_text="For example: 2 to 4 hours.")
+    about = models.TextField(blank=True, help_text="The text on the service's own page.")
+    includes = models.TextField("what is included", blank=True, help_text="One point on each line.")
+    good_to_know = models.TextField(blank=True, help_text="One point on each line.")
     base_price = price_field(default=0)
     price_per_bedroom = price_field(default=0)
     price_per_bathroom = price_field(default=0)
@@ -41,6 +49,15 @@ class Service(models.Model):
 
     def __str__(self):
         return self.name
+
+    def get_absolute_url(self):
+        return reverse("service", args=[self.slug])
+
+    @property
+    def from_price(self):
+        """The lowest price a customer can book: a studio with one bathroom and no extras."""
+        if self.has_online_price:
+            return self.base_price + self.price_per_bathroom
 
     def clean(self):
         if self.can_auto_confirm and self.slug != HOUSE_CLEANING_SLUG:
@@ -77,16 +94,36 @@ class Frequency(models.Model):
         return self.name
 
 
+class SuburbQuerySet(models.QuerySet):
+    def with_page(self):
+        """Suburbs with their own page. Without its own text a page would only repeat the others."""
+        return self.filter(active=True).exclude(about="")
+
+
 class Suburb(models.Model):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=100, unique=True)
     active = models.BooleanField(default=True)
+    postcode = models.CharField(max_length=4, blank=True)
+    council = models.CharField(max_length=80, blank=True)
+    about = models.TextField(
+        blank=True,
+        help_text="The text on the suburb's own page. Write something that is true for this suburb only. "
+        "The page is hidden while this is empty.",
+    )
+    tips = models.TextField(blank=True, help_text="Tips for booking a clean here. One on each line.")
+    nearby = models.ManyToManyField("self", blank=True, help_text="Other suburbs close to this one.")
+
+    objects = SuburbQuerySet.as_manager()
 
     class Meta:
         ordering = ["name"]
 
     def __str__(self):
         return self.name
+
+    def get_absolute_url(self):
+        return reverse("suburb", args=[self.slug])
 
 
 def format_time(value):
@@ -146,6 +183,12 @@ class BusinessSettings(models.Model):
     phone = models.CharField(max_length=30, blank=True, validators=[validate_phone])
     whatsapp_number = models.CharField(max_length=30, blank=True, validators=[validate_phone])
     email = models.EmailField(blank=True)
+    instagram = models.CharField(
+        max_length=100,
+        blank=True,
+        validators=[validate_instagram],
+        help_text="Your Instagram username or the link to your page. The footer shows it once it is filled in.",
+    )
     alert_email = models.EmailField(
         "private alert email",
         blank=True,
@@ -153,7 +196,21 @@ class BusinessSettings(models.Model):
         "When empty, they go to the Gmail account that sends the emails.",
     )
     last_reminder_on = models.DateField(null=True, blank=True, editable=False)
-    abn = models.CharField("ABN", max_length=20, blank=True)
+    legal_name = models.CharField(
+        max_length=120, blank=True, help_text="The name your ABN is registered to. Shown in the terms and the privacy policy."
+    )
+    abn = models.CharField(
+        "ABN", max_length=20, blank=True, help_text="The terms and the privacy policy stay marked as a draft without it."
+    )
+    # A fee must match what a late change really costs the business. Unfair fees are void, with penalties.
+    late_fee = price_field(
+        "late cancellation fee", default=50, help_text="The most you charge inside the last 2 days. 0 means no fee."
+    )
+    no_access_fee = price_field(
+        "same-day cancellation or no access fee",
+        default=80,
+        help_text="The most you charge when the customer cancels on the day or the team cannot get in. 0 means no fee.",
+    )
     hours = models.TextField("opening hours", blank=True)
 
     class Meta:
@@ -182,6 +239,9 @@ class BusinessSettings(models.Model):
 
     def call_url(self):
         return call_link(self.phone)
+
+    def instagram_url(self):
+        return instagram_link(self.instagram)
 
     def whatsapp_url(self, message):
         return whatsapp_link(self.whatsapp_number, message)
@@ -224,6 +284,10 @@ class Booking(models.Model):
         CANCELLED = "cancelled", "Cancelled"
         DONE = "done", "Done"
 
+    class CustomerSays(models.TextChoices):
+        NEW = "new", "I am a new customer"
+        RETURNING = "returning", "I have booked before"
+
     FREES_PLACE = [Status.DECLINED, Status.CANCELLED]
 
     objects = BookingQuerySet.as_manager()
@@ -235,6 +299,12 @@ class Booking(models.Model):
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="bookings")
     contact_email = models.EmailField(
         blank=True, help_text="Emails about this booking go here. Leave empty to use the customer's email."
+    )
+    customer_says = models.CharField(
+        max_length=10,
+        choices=CustomerSays,
+        blank=True,
+        help_text="The answer on the booking form. The office works out the customer type from the phone and email.",
     )
     service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="bookings")
     bedrooms = models.PositiveSmallIntegerField(default=0)

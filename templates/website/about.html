@@ -1,0 +1,15 @@
+{% extends "page.html" %}
+{% block title %}About Nep-Axis Cleaning Service, Melbourne{% endblock %}
+{% block description %}Nep-Axis is a new cleaning service in Melbourne. See what we clean, where we go and how we work.{% endblock %}
+{% block heading %}About Nep-Axis{% endblock %}
+{% block lead %}<p class="lead">A new cleaning service for homes and workplaces in Melbourne.</p>{% endblock %}
+{% block page %}
+<section class="band"><div class="in split"><div class="text">
+<p>Nep-Axis is just starting out, so we keep things simple. You see an estimate before you give us your details, you choose the day and arrival window, and you can reach us by phone, WhatsApp or email.</p>
+<p>We clean in {{ suburb_count }} suburb{{ suburb_count|pluralize }}, from homes at the end of a lease to regular house cleaning, deep cleaning and workplaces.</p>
+<h2>How we work</h2><ul class="dots"><li>We tell you about a new price before we start, not after.</li><li>The team brings the equipment and works through a room checklist.</li><li>You walk through with us at the end, and anything missed gets cleaned before we leave.</li></ul>
+<h2>About the pictures</h2><p>The house, the rooms and the workers on this website are illustrations. The other photos are free example photos. None of them show our team or our jobs.{% if has_photos %} Photos from real jobs are on the <a href="{% url 'photos' %}">before and after</a> page.{% endif %}</p>
+</div>
+<aside class="card"><h2>Talk to us</h2>{% if business.hours %}<p>{{ business.hours|linebreaksbr }}</p>{% endif %}<a class="btn" href="{% url 'contact' %}">Contact us</a><a class="btn alt" href="{% url 'home' %}#price">Get my price</a></aside></div></section>
+<section class="band deep"><div class="in"><h2>What we clean</h2>{% include "website/parts/service_list.html" %}</div></section>
+{% endblock %}

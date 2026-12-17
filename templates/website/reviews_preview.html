@@ -1,0 +1,7 @@
+{% extends "page.html" %}
+{% load static %}
+{% block title %}Preview of the reviews, Nep-Axis{% endblock %}
+{% block heading %}Preview of the reviews{% endblock %}
+{% block lead %}<p class="lead">These are examples, not real reviews. Visitors never see this page.</p>{% endblock %}
+{% block page %}{% include "website/sections/reviews.html" %}{% endblock %}
+{% block scripts %}<script src="{% static 'js/reviews.js' %}"></script>{% endblock %}

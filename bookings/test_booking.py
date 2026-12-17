@@ -47,7 +47,7 @@ class BookingTestCase(TestCase):
             "bedrooms": 2,
             "bathrooms": 1,
             "frequency": Frequency.objects.get(name="Once").pk,
-            "extras": [],
+            "customer_says": "new",
             "name": "Test Person",
             "phone": "0400 000 000",
             "email": "test@example.com",
@@ -74,21 +74,21 @@ class PriceTests(BookingTestCase):
         self.assertEqual(sum(Decimal(line["amount"]) for line in breakdown), total)
         return total
 
-    def test_prices_match_the_approved_calculator(self):
-        self.assertEqual(self.total(LEASE, 2, 1, ["Oven"]), 505)
-        self.assertEqual(self.total(HOUSE, 3, 2), 230)
-        self.assertEqual(self.total(DEEP, 1, 1), 255)
+    def test_prices_by_rooms_and_extras(self):
+        self.assertEqual(self.total(LEASE, 2, 1, ["Oven"]), 340)
+        self.assertEqual(self.total(HOUSE, 3, 2), 185)
+        self.assertEqual(self.total(DEEP, 1, 1), 210)
 
     def test_windows_are_charged_per_bedroom_and_a_studio_counts_as_one(self):
-        self.assertEqual(self.total(HOUSE, 3, 1, ["Inside windows"]), 70 + 90 + 35 + 54)
-        self.assertEqual(self.total(HOUSE, 0, 1, ["Inside windows"]), 70 + 35 + 18)
+        self.assertEqual(self.total(HOUSE, 3, 1, ["Inside windows"]), 60 + 75 + 25 + 45)
+        self.assertEqual(self.total(HOUSE, 0, 1, ["Inside windows"]), 60 + 25 + 15)
 
     def test_discount_is_rounded_to_whole_dollars(self):
-        self.assertEqual(self.total(HOUSE, 2, 1, frequency="Weekly"), 165 - 25)  # 24.75
-        self.assertEqual(self.total(HOUSE, 2, 1, frequency="Fortnightly"), 165 - 17)  # 16.50
+        self.assertEqual(self.total(HOUSE, 2, 1, frequency="Weekly"), 135 - 20)  # 20.25
+        self.assertEqual(self.total(HOUSE, 2, 1, frequency="Fortnightly"), 135 - 14)  # 13.50
 
     def test_discount_is_for_house_cleaning_only(self):
-        self.assertEqual(self.total(LEASE, 2, 1, frequency="Weekly"), 440)
+        self.assertEqual(self.total(LEASE, 2, 1, frequency="Weekly"), 285)
 
 
 class FreeTimeTests(BookingTestCase):
@@ -159,20 +159,35 @@ class PublicFormTests(BookingTestCase):
         self.assertIn(field, response.context["form"].errors)
 
     def test_booking_is_saved_and_the_customer_sees_the_number(self):
-        oven = Extra.objects.get(name="Oven")
-        response = self.client.post(reverse("book"), self.form_data(extras=[oven.pk]), follow=True)
+        response = self.client.post(reverse("book"), self.form_data(), follow=True)
         booking = Booking.objects.get()
         self.assertContains(response, booking.number)
         self.assertEqual(booking.status, Booking.Status.NEW)
-        self.assertEqual(booking.total, 230)
-        self.assertEqual(list(booking.extras.all()), [oven])
+        self.assertEqual(booking.total, 135)
         self.assertNotContains(response, "0400 000 000")
         self.assertNotContains(response, "test@example.com")
 
+    def test_answer_about_earlier_bookings_is_for_staff_only(self):
+        for says in ["returning", "new"]:  # The first answer is wrong, and so is the second.
+            slot = self.slots[0 if says == "returning" else 1].pk
+            page = self.client.post(reverse("book"), self.form_data(customer_says=says, slot=slot), follow=True)
+            for text in ["no earlier booking", "xisting customer", "booked before"]:
+                self.assertNotContains(page, text)
+        second, first = Booking.objects.order_by("-pk")
+        self.assertEqual((first.customer_says, second.customer_says), ("returning", "new"))
+        self.client.force_login(get_user_model().objects.create_superuser("owner"))
+        page = self.client.get(reverse("office_booking", args=[first.pk]))
+        self.assertContains(page, "I have booked before")
+        self.assertContains(page, "We found no earlier booking")
+        page = self.client.get(reverse("office_booking", args=[second.pk]))
+        self.assertContains(page, "Existing customer")
+        self.assertContains(page, "I am a new customer")
+
     def test_price_from_the_browser_is_ignored(self):
-        self.send(total="1", price_breakdown="[]", status="confirmed")
+        oven = Extra.objects.get(name="Oven")
+        self.send(total="1", price_breakdown="[]", status="confirmed", extras=[oven.pk])
         booking = Booking.objects.get()
-        self.assertEqual(booking.total, 165)
+        self.assertEqual(booking.total, 135)
         self.assertEqual(booking.status, Booking.Status.NEW)
 
     def test_bad_days_are_refused(self):
@@ -214,7 +229,9 @@ class PublicFormTests(BookingTestCase):
             ("bedrooms", "7"),
             ("bathrooms", "0"),
             ("service", "commercial-cleaning"),
-            ("extras", ["999"]),
+            ("service", ""),
+            ("customer_says", ""),
+            ("customer_says", "vip"),
         ]:
             with self.subTest(field=field):
                 self.assertRefused(self.send(**{field: value}), field)
@@ -306,7 +323,7 @@ class CustomerMatchTests(BookingTestCase):
 class PageTests(BookingTestCase):
     def test_home_page_uses_the_database(self):
         self.change_settings(phone="(03) 5550 0199", hours="Every day\n8 am to 5 pm", whatsapp_number="0400 000 000")
-        Extra.objects.filter(name="Oven").update(name="Barbecue")
+        Service.objects.filter(slug=HOUSE).update(name="Barbecue")
         page = self.client.get(reverse("home"))
         for text in ["(03) 5550 0199", "Barbecue", "Werribee", "Open Every day, 8 am to 5 pm.", "wa.me/61400000000"]:
             with self.subTest(text=text):
@@ -316,7 +333,7 @@ class PageTests(BookingTestCase):
         self.change_settings(phone="(03) 5550 0199", whatsapp_number="0400 000 000")
         for url in [reverse("home"), self.add_booking().get_absolute_url()]:
             page = self.client.get(url)
-            self.assertContains(page, 'href="tel:+61355500199"', count=1)
+            self.assertContains(page, 'class="call" href="tel:+61355500199"', count=1)
             self.assertContains(page, 'href="https://wa.me/61400000000?text=Hi%20Nep-Axis%2C%20I%20have')
         self.change_settings(phone="")
         self.assertNotContains(self.client.get(reverse("home")), "tel:")
@@ -325,7 +342,6 @@ class PageTests(BookingTestCase):
         page = self.client.get(reverse("home"))
         self.assertNotContains(page, "#office")
         self.assertNotContains(page, "Open bookings")
-        self.assertContains(page, reverse("office_home"))
 
     def test_whatsapp_button_shows_only_with_a_number(self):
         self.change_settings(whatsapp_number="")
@@ -376,8 +392,8 @@ class AdminBookingTests(BookingTestCase):
     def test_empty_total_is_worked_out_with_extras(self):
         self.assertEqual(self.save().status_code, 302)
         booking = Booking.objects.get()
-        self.assertEqual(booking.total, 230)
-        self.assertEqual(booking.price_breakdown[-1], {"label": "Oven", "amount": "65.00"})
+        self.assertEqual(booking.total, 190)
+        self.assertEqual(booking.price_breakdown[-1], {"label": "Oven", "amount": "55.00"})
 
     def test_typed_total_is_kept(self):
         self.save(total="200")

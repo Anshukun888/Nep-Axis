@@ -14,12 +14,35 @@
     plural = (n, w) => `${n} ${w}${n == 1 ? "" : "s"}`,
     picked = (n) => document.querySelector(`#calc [name=${n}]:checked`);
   const beds = $("id_bedrooms"),
-    baths = $("id_bathrooms");
+    baths = $("id_bathrooms"),
+    pick = $("pick"), // The type of clean in the booking form. It follows the calculator, and the other way round.
+    services = [...document.querySelectorAll("#calc [name=service]")];
+  pick.closest(".f").hidden = false;
+  services.forEach((r) => (r.required = false)); // The list in the booking form asks for it instead
 
   // Calculator
   const calc = () => {
-    const s = D.services[picked("service")?.value];
-    if (!s) return;
+    const slug = picked("service")?.value,
+      s = D.services[slug],
+      quote = !s && pick.selectedOptions[0]?.dataset.url;
+    if (s) pick.value = slug;
+    else if (!quote) pick.value = "";
+    $("bf").classList.toggle("quote", !!quote);
+    $("ask").hidden = !quote;
+    $("lines").hidden = !s;
+    $("tot").toggleAttribute("data-empty", !s);
+    $("beds").textContent = beds.value;
+    $("baths").textContent = baths.value;
+    if (!s) {
+      $("fq").hidden = true;
+      $("tot").textContent = "Choose a type of clean";
+      if (quote) $("ask").href = quote;
+      const o = pick.selectedOptions[0];
+      $("sum").textContent = quote
+        ? `${o.textContent}: from ${o.dataset.from}. Send us a message for the exact price.`
+        : "Choose a type of clean to see the price.";
+      return;
+    }
     const b = +beds.value,
       t = +baths.value,
       L = [
@@ -28,10 +51,6 @@
         [plural(t, "bathroom"), cents(s.bathroom) * t],
       ];
     $("fq").hidden = !s.repeats;
-    document.querySelectorAll("#calc [name=extras]:checked").forEach((e) => {
-      const x = D.extras[e.value];
-      L.push([x.name, cents(x.price) * (x.perBedroom ? Math.max(1, b) : 1)]);
-    });
     let total = L.reduce((a, l) => a + l[1], 0);
     const f = D.frequencies[picked("frequency")?.value];
     if (s.repeats && f && +f.percent) {
@@ -40,9 +59,7 @@
       total -= d;
     }
     const desc = `${s.name}, ${b} bed, ${t} bath`;
-    $("tot").textContent = $("e1").textContent = money(total);
-    $("beds").textContent = b;
-    $("baths").textContent = t;
+    $("tot").textContent = money(total);
     $("lines").replaceChildren(
       ...L.flatMap(([name, c]) => {
         const dt = document.createElement("dt"),
@@ -53,11 +70,15 @@
       }),
     );
     $("sum").textContent = `${desc}: ${money(total)}`;
-    $("e2").textContent = desc;
   };
   $("calc").addEventListener("change", (e) => {
     calc();
     if (e.target.name == "service") times();
+  });
+  pick.addEventListener("change", () => {
+    services.forEach((r) => (r.checked = r.value == pick.value));
+    calc();
+    times();
   });
   $("calc").addEventListener("submit", (e) => e.preventDefault());
   // These inputs belong to the booking form, so Enter would send it too early.

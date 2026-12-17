@@ -1,28 +1,76 @@
 /* promises: the "What you can expect from us" section */
+#expect {
+  text-align: center;
+}
+#expect .sub {
+  margin: 14px auto 0;
+}
 #expect ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
+/* Flex, so an unfinished last row stays in the middle */
 #expect .cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(30px, 4vw, 48px) clamp(24px, 5vw, 72px);
-  margin-top: 40px;
-}
-#expect .cards > li {
-  border-top: 2px solid var(--ink);
-  padding-top: 20px;
-  display: grid;
-  gap: 12px;
-  align-content: start;
-}
-#expect .cards ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 22px;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 44px;
+}
+#expect .cards > li {
+  width: calc((100% - 48px) / 3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 36px 28px 26px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: #fff;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+#expect .cards > li:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 14px 32px #0b2a4a26;
+}
+#expect i {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--soft);
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+#expect .cards > li:hover i {
+  transform: rotate(6deg) scale(1.06);
+  background: var(--sun);
+}
+#expect svg {
+  width: 34px;
+  height: 34px;
+}
+#expect .cards p {
+  margin-bottom: 8px;
+}
+#expect .cards ul {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  justify-content: center;
+  gap: 4px;
   font-weight: 600;
   font-size: 15px;
+  text-align: left;
 }
 #expect .cards ul li {
   position: relative;
@@ -49,8 +97,26 @@
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-@media (max-width: 860px) {
+#expect .more {
+  margin: 36px auto 0;
+}
+@media (max-width: 1080px) {
+  #expect .cards > li {
+    width: calc((100% - 24px) / 2);
+  }
+}
+@media (max-width: 640px) {
   #expect .cards {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  #expect .cards > li {
+    width: 100%;
+    padding: 28px 20px 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #expect .cards > li:hover,
+  #expect .cards > li:hover i {
+    transform: none;
   }
 }

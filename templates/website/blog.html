@@ -1,0 +1,6 @@
+{% extends "page.html" %}
+{% block title %}Cleaning tips and news, Nep-Axis{% endblock %}
+{% block description %}Cleaning tips and news from Nep-Axis Cleaning Service in Melbourne.{% endblock %}
+{% block head %}{% if not posts %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block heading %}Blog{% endblock %}
+{% block page %}<section class="band"><div class="in">{% if posts %}<ul class="links">{% for post in posts %}<li><a href="{{ post.get_absolute_url }}"><small>{{ post.date|date:"j F Y" }}</small><b>{{ post.title }}</b><span>{{ post.summary }}</span></a></li>{% endfor %}</ul>{% else %}<p>There are no posts yet.</p>{% endif %}</div></section>{% endblock %}

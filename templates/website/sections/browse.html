@@ -1,0 +1,7 @@
+{% if types %}<section id="browse" class="band types"><div class="in"><div class="center"><h2>Browse by type of clean</h2><p>Choose a clean to see details or ask for a quote.</p></div>
+<ul class="cards">{% include "website/parts/type_cards.html" with types=types|slice:":8" %}</ul>
+{% if types|length > 8 %}<details><summary><span class="closed">Show all {{ types|length }} types</span><span class="opened">Show fewer</span></summary><ul class="cards">{% include "website/parts/type_cards.html" with types=types|slice:"8:" %}</ul></details>{% endif %}
+<div class="center next" id="prices"><h2>Price guide</h2><p>What each clean usually costs with us. Larger homes and sites take more time.</p></div>
+{% include "website/parts/type_table.html" with first=8 %}
+{% if types|length > 8 %}<details id="more-prices"><summary><span class="closed">Show all {{ types|length }} prices</span><span class="opened">Show fewer</span></summary></details>{% endif %}
+{% include "website/parts/type_note.html" %}<p class="note"><a href="{% url 'prices' %}">See prices by number of bedrooms</a></p></div></section>{% endif %}

@@ -52,7 +52,7 @@ class PublicBookingEmailTests(EmailTestCase):
         self.assertEqual(len(mail.outbox), 2)
         customer, owner = self.sent_to("test@example.com")[0], self.sent_to("owner@example.com")[0]
         html = customer.alternatives[0].content
-        for text in [booking.number, "House cleaning", "Richmond", "7 am to 10 am", "$165"]:
+        for text in [booking.number, "House cleaning", "Richmond", "7 am to 10 am", "$135"]:
             with self.subTest(text=text):
                 self.assertIn(text, customer.body)
                 self.assertIn(text, html)
@@ -179,7 +179,7 @@ class AdminEmailTests(EmailTestCase):
     def test_each_status_change_emails_the_customer_once(self):
         booking = self.save()
         self.assertIn("booking request", mail.outbox[0].subject)
-        self.assertIn("$165", mail.outbox[0].body)
+        self.assertIn("$135", mail.outbox[0].body)
         for status, words in [("confirmed", "confirmed"), ("cancelled", "cancelled"), ("declined", "cannot take")]:
             with self.subTest(status=status):
                 mail.outbox.clear()

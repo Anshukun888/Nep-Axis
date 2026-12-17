@@ -14,6 +14,7 @@
 {% for line in booking.price_breakdown %}<dt>{{ line.label }}</dt><dd>{{ line.amount|dollars }}</dd>{% endfor %}
 <dt>Total</dt><dd>{% if booking.total is not None %}{{ booking.total|dollars }}{% else %}No price yet{% endif %}</dd></dl></section>
 <section><h2>Customer</h2><p><b>{{ booking.customer.name }}</b> <span class="tag">{{ booking.returning|yesno:"Existing customer,New customer" }}</span></p>
+{% if booking.customer_says %}<p>Their answer on the form: {{ booking.get_customer_says_display }}.{% if booking.customer_says == "returning" and not booking.returning %} We found no earlier booking with this phone or email, so ask which one they used.{% endif %}</p>{% endif %}
 <p>{{ booking.customer.phone }}{% with email=booking.contact_email|default:booking.customer.email %}{% if email %}<br>{{ email }}{% endif %}{% endwith %}</p>
 <div class="actions"><a class="btn" href="{{ booking.customer_whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a><a class="btn alt" href="{{ booking.customer.call_url }}">Call</a></div>
 <h3>Other bookings</h3>{% if history %}<ul class="plain">{% for old in history %}<li><a href="{% url 'office_booking' old.pk %}">{{ old.number }}</a>, {{ old.date|date:"j M Y" }}, {{ old.service.name }}, {{ old.get_status_display }}</li>{% endfor %}</ul>{% else %}<p class="empty">This is their only booking.</p>{% endif %}

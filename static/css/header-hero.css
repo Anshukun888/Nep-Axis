@@ -98,9 +98,6 @@ header .btn:hover svg {
 #hero .t p {
   font-size: clamp(16px, 1.4vw, 19px);
 }
-#hero .t .note {
-  font-size: 14px;
-}
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -118,38 +115,6 @@ header .btn:hover svg {
 }
 #hero .btn.alt:hover {
   background: var(--ink);
-}
-#est {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  justify-self: start;
-  max-width: 100%;
-  background: #fff;
-  color: var(--ink);
-  border-radius: 22px;
-  padding: 14px 20px;
-  text-decoration: none;
-  transition: transform 0.15s;
-}
-#est:hover {
-  transform: translateY(-2px);
-}
-#est b {
-  font-weight: 500;
-  font-size: 40px;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--sky);
-}
-#est span {
-  font-size: 15px;
-  line-height: 1.35;
-}
-#est u {
-  display: block;
-  font-weight: 600;
-  text-underline-offset: 3px;
 }
 #pic {
   position: absolute;
@@ -276,11 +241,6 @@ input[type="range"]::-moz-range-thumb {
       gap: 14px;
       padding: 8px 0 20px;
     }
-  }
-}
-@media (max-width: 1250px) {
-  #est {
-    display: none;
   }
 }
 @media (max-width: 860px) {

@@ -101,6 +101,10 @@ legend {
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
+#bill output[data-empty] {
+  font-size: clamp(32px, 4vw, 44px);
+  line-height: 1.1;
+}
 #bill dl {
   margin: 0;
   display: grid;

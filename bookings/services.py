@@ -77,7 +77,7 @@ def create_booking(data, *, by_staff=False):
         and suburb is not None
     )
     frequency = data["frequency"] if service.slug == HOUSE_CLEANING_SLUG else None
-    extras = list(data["extras"])
+    extras = list(data.get("extras", []))  # Only the office can add extras.
     breakdown, total = [], None
     if by_staff and data["total"] is not None:
         breakdown, total = office_price(data["total"]), data["total"]
@@ -90,6 +90,7 @@ def create_booking(data, *, by_staff=False):
         customer=customer,
         # The address typed now, which can differ from the saved customer's.
         contact_email=data["email"].lower(),
+        customer_says=data.get("customer_says", ""),
         service=service,
         bedrooms=data["bedrooms"],
         bathrooms=data["bathrooms"],

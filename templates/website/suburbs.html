@@ -1,0 +1,7 @@
+{% extends "page.html" %}
+{% block title %}Suburbs we clean in Melbourne, Nep-Axis{% endblock %}
+{% block description %}The Melbourne suburbs on our regular cleaning run. Choose yours for local tips before you book.{% endblock %}
+{% block heading %}Suburbs we clean{% endblock %}
+{% block lead %}<p class="lead">{{ suburbs|length }} suburb{{ suburbs|length|pluralize }} on the regular run. Choose yours for tips before you book.</p>{% endblock %}
+{% block page %}<section class="band"><div class="in"><ul class="names">{% for suburb in suburbs %}<li>{% if suburb.about %}<a href="{{ suburb.get_absolute_url }}">{{ suburb.name }}</a>{% else %}{{ suburb.name }}{% endif %}{% if suburb.postcode %} <span>{{ suburb.postcode }}</span>{% endif %}</li>{% endfor %}</ul>
+<p class="after">Not on the list? <a href="{% url 'contact' %}">Contact us</a> and ask.</p></div></section>{% endblock %}

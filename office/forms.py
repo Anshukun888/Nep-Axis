@@ -29,6 +29,7 @@ class StaffBookingForm(BookingForm):
         label="Staff notes (optional)", required=False, widget=forms.Textarea({"rows": 3})
     )
     confirmed = forms.BooleanField(label="Confirm this booking now", required=False, initial=True)
+    customer_says = None  # Staff see the customer type themselves.
     website = None  # The spam trap is for the public form.
 
     field_order = [
@@ -53,11 +54,10 @@ class StaffBookingForm(BookingForm):
         super().__init__(*args, **kwargs)
         # Staff can also book commercial jobs, which have no online price.
         self.fields["service"].queryset = Service.objects.filter(active=True)
+        self.fields["extras"].queryset = Extra.objects.filter(active=True)
         # The customer's details are not the ones saved in the staff member's browser.
         for name in ["name", "phone", "email"]:
             self.fields[name].widget.attrs["autocomplete"] = "off"
-        if not self.is_bound:
-            self.initial["extras"] = []
 
     def clean(self):
         data = super().clean()

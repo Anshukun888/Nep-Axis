@@ -1,0 +1,327 @@
+/* menu: the public header. Wide screens show a row of links, with a list of every clean under "Services".
+   Phones and tablets have the same links and the same list behind the hamburger button. */
+html:has(header.site) {
+  scroll-padding-top: 84px;
+}
+header.site .in {
+  flex-wrap: nowrap;
+}
+.menu button,
+.burger {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.menu button:focus-visible,
+.burger:focus-visible {
+  outline: 3px solid #ff9d2e;
+}
+.menu button svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s;
+}
+.menu.open button svg {
+  transform: rotate(180deg);
+}
+header .tel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+header .tel svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+/* One change for the whole link, and not a line under both words */
+header.site nav .tel:hover {
+  text-decoration: none;
+  color: var(--sun);
+}
+header .tel small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+header .tel span {
+  line-height: 1.25;
+}
+.menu .groups {
+  display: grid;
+}
+.menu .places {
+  margin: 0;
+  columns: 2;
+  column-gap: 32px;
+}
+.menu ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.menu li {
+  break-inside: avoid;
+}
+.menu .panel a {
+  display: block;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.menu .panel .title {
+  font-size: 17px;
+  font-weight: 600;
+  border-bottom: 2px solid var(--ink);
+}
+.menu .panel .all {
+  margin-top: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+@media (min-width: 1180px) {
+  .burger {
+    display: none;
+  }
+  header.site .in {
+    gap: clamp(14px, 5vw - 45px, 22px); /* Room for "Blog" on small laptops */
+  }
+  /* No gap between the word and the list for the mouse to fall through */
+  header.site nav {
+    align-self: stretch;
+    align-items: center;
+    gap: clamp(14px, 5vw - 45px, 22px); /* Room for "Blog" on small laptops */
+    margin-block: -12px;
+  }
+  .menu {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+  }
+  .menu button {
+    width: 28px;
+    height: 44px;
+  }
+  .menu .panel {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: min(1240px, 100% - 2 * max(5vw, 18px));
+    max-height: calc(100vh - 88px);
+    overflow-y: auto;
+    padding: 28px 32px 16px;
+    border: 1px solid var(--line);
+    border-radius: 0 0 20px 20px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 18px 40px #0b2a4a40;
+    transform: translateX(-50%);
+    visibility: hidden;
+    opacity: 0;
+    /* The short wait keeps the list open when the mouse slips off for a moment */
+    transition:
+      opacity 0.15s 0.12s,
+      visibility 0s 0.27s;
+  }
+  .menu.open .panel {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0s;
+  }
+  .menu.shut:not(.open) .panel {
+    transition: none;
+  }
+  .menu .panel a {
+    padding: 6px 0;
+  }
+  .menu .groups {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    grid-auto-flow: dense;
+    gap: 20px 32px;
+  }
+  .menu .places {
+    columns: 4;
+  }
+  /* Long lists stand beside the short ones, which share a column */
+  .menu .tall {
+    grid-row: span 2;
+  }
+  .menu .wide-list {
+    grid-column: span 2;
+  }
+  .menu .wide-list ul {
+    columns: 2;
+    column-gap: 32px;
+  }
+}
+@media (min-width: 1180px) and (hover: hover) {
+  .menu:not(.shut):hover .panel {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0.08s;
+  }
+  .menu:not(.shut):hover button svg {
+    transform: rotate(180deg);
+  }
+}
+
+@media (max-width: 1179px) {
+  header.site .in {
+    gap: 10px !important;
+  }
+  .burger {
+    order: 3;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+  }
+  .burger i,
+  .burger i::before,
+  .burger i::after {
+    display: block;
+    width: 26px;
+    height: 3px;
+    border-radius: 3px;
+    background: #fff;
+    transition: transform 0.15s;
+  }
+  .burger i {
+    position: relative;
+  }
+  .burger i::before,
+  .burger i::after {
+    content: "";
+    position: absolute;
+    top: -8px;
+  }
+  .burger i::after {
+    top: 8px;
+  }
+  /* Open: the three lines become a cross */
+  .burger[aria-expanded="true"] i {
+    background: none;
+  }
+  .burger[aria-expanded="true"] i::before {
+    transform: translateY(8px) rotate(45deg);
+  }
+  .burger[aria-expanded="true"] i::after {
+    transform: translateY(-8px) rotate(-45deg);
+  }
+  header.site nav {
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto;
+    width: auto;
+    max-height: calc(100vh - 72px);
+    max-height: calc(100dvh - 72px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px max(5vw, 18px) 24px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 18px 40px #0b2a4a40;
+  }
+  .burger[aria-expanded="true"] + nav {
+    display: block;
+  }
+  header.site nav > a,
+  .menu {
+    border-bottom: 1px solid var(--line);
+  }
+  header.site nav > a,
+  .menu > a {
+    display: flex;
+    align-items: center;
+    min-height: 54px;
+    padding: 0;
+    font-size: 18px;
+  }
+  header.site nav :focus-visible {
+    outline-offset: -3px;
+  }
+  .menu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 54px;
+  }
+  .menu button {
+    width: 54px;
+    height: 54px;
+    border-left: 1px solid var(--line);
+  }
+  .menu button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .menu .panel {
+    display: none;
+    grid-column: 1/-1;
+    padding: 4px 0 8px 16px;
+  }
+  .menu.open .panel {
+    display: block;
+  }
+  .menu .panel a {
+    padding: 11px 0;
+  }
+  .menu .groups {
+    gap: 14px 32px;
+  }
+  header.site nav > .tel {
+    justify-content: center;
+    min-height: 52px;
+    margin-top: 18px;
+    border: 2px solid var(--ink);
+    border-radius: 99px;
+    font-weight: 600;
+  }
+  header.site nav > .tel:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+  /* The call and WhatsApp buttons would cover the links */
+  body:has(.burger[aria-expanded="true"]) .quick {
+    display: none;
+  }
+}
+@media (min-width: 600px) and (max-width: 1179px) {
+  .menu .places {
+    columns: 3;
+  }
+  .menu .wide-list ul {
+    columns: 2;
+    column-gap: 32px;
+  }
+}
+/* Small phones: the logo, "Book a clean" and the hamburger stay on one line */
+@media (max-width: 440px) {
+  header.site .btn {
+    padding: 0 16px !important;
+  }
+  header.site .btn svg {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  header.site .in {
+    gap: 4px !important;
+  }
+  header.site .logo {
+    font-size: 19px !important;
+  }
+  header.site .logo svg {
+    width: 30px;
+    height: 30px;
+  }
+  header.site .btn {
+    padding: 0 12px !important;
+    font-size: 15px;
+  }
+}

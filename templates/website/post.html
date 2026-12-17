@@ -1,0 +1,11 @@
+{% extends "page.html" %}
+{% load pages %}
+{% block title %}{{ post.title }}, Nep-Axis{% endblock %}
+{% block description %}{{ post.summary }}{% endblock %}
+{% block head %}{% if not post.is_live %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block crumbs %}<nav class="crumbs" aria-label="You are here"><a href="{% url 'blog' %}">Blog</a></nav>{% endblock %}
+{% block heading %}{{ post.title }}{% endblock %}
+{% block lead %}<p class="lead">{{ post.date|date:"j F Y" }}</p>{% endblock %}
+{% block page %}<section class="band"><div class="in narrow text">{% if not post.is_live %}<p class="draft">Only you can see this post. {% if post.published %}It goes live on {{ post.date|date:"j F Y" }}.{% else %}Tick Published in the admin to show it.{% endif %}</p>{% endif %}
+{% if post.photo %}<img class="photo" src="{{ post.photo.url }}" alt="{{ post.photo_description }}">{% endif %}
+{{ post.text|article }}</div></section>{% endblock %}

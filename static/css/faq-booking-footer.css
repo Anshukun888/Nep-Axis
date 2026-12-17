@@ -1,5 +1,4 @@
-#faq .g,
-#book .g {
+#faq .g {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
   gap: clamp(24px, 5vw, 72px);
@@ -21,65 +20,6 @@ summary:hover {
 details p {
   padding: 0 0 22px;
 }
-#book {
-  background: var(--ink);
-  color: #fff;
-}
-#bf {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-#bf .w {
-  grid-column: 1/-1;
-}
-#bf .f {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-}
-#bf .err {
-  color: var(--error);
-  font-size: 15px;
-  font-weight: 600;
-}
-#bf [aria-invalid="true"] {
-  border-color: var(--error);
-  box-shadow: 0 0 0 2px var(--error);
-}
-#bf .trap {
-  position: absolute;
-  left: -9999px;
-}
-#full button {
-  all: unset;
-  cursor: pointer;
-  min-height: 44px;
-  color: var(--sun);
-  font-weight: 600;
-  text-decoration: underline;
-}
-#full button:focus-visible {
-  outline: 3px solid #ff9d2e;
-  outline-offset: 3px;
-}
-#book .t {
-  display: grid;
-  gap: 18px;
-  align-content: start;
-}
-#bf .btn {
-  background: var(--sun);
-  color: var(--ink);
-  border-color: var(--sun);
-}
-#sum {
-  font:
-    500 25px/1.25 Onest,
-    system-ui,
-    sans-serif;
-  color: var(--sun);
-}
 footer {
   background: var(--sky);
   color: #fff;
@@ -99,13 +39,7 @@ footer div div {
   display: grid;
 }
 @media (max-width: 860px) {
-  #faq .g,
-  #book .g {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 480px) {
-  #bf {
+  #faq .g {
     grid-template-columns: minmax(0, 1fr);
   }
 }

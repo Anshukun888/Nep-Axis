@@ -1,0 +1,157 @@
+/* reviews: what customers say. The cards slide by themselves (reviews.js) */
+#reviews {
+  background: var(--soft);
+}
+#reviews .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px 32px;
+}
+#reviews .head p {
+  margin-top: 12px;
+}
+#reviews .controls {
+  display: flex;
+  gap: 10px;
+}
+#reviews .controls button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+#reviews .controls button:hover {
+  background: var(--ink);
+  color: #fff;
+}
+#reviews .controls svg {
+  width: 18px;
+  height: 18px;
+}
+#reviews .play,
+#reviews .paused .stop {
+  display: none;
+}
+#reviews .paused .play {
+  display: block;
+}
+#reviews .slides {
+  --gap: 24px;
+  --show: 3;
+  position: relative;
+  list-style: none;
+  display: flex;
+  gap: var(--gap);
+  margin: 24px -10px 0;
+  padding: 12px 10px 22px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 10px;
+  scrollbar-width: none;
+}
+#reviews .slides::-webkit-scrollbar {
+  display: none;
+}
+#reviews .slides > li {
+  flex: 0 0 calc((100% - (var(--show) - 1) * var(--gap)) / var(--show));
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 8px 20px #0b2a4a14;
+}
+#reviews .marks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#reviews .marks i {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--sun);
+  transform: skewX(-10deg);
+}
+#reviews .marks i svg {
+  width: 28px;
+  height: 28px;
+  transform: skewX(10deg);
+}
+#reviews .stars {
+  display: flex;
+  gap: 3px;
+}
+#reviews .stars svg {
+  width: 22px;
+  height: 22px;
+  fill: #fff;
+  stroke: #8a6100;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+#reviews .stars .full {
+  fill: #ffb81f;
+}
+#reviews blockquote {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#reviews blockquote p + p {
+  margin-top: 10px;
+}
+#reviews .who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+#reviews .who > b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--sun);
+  font-size: 22px;
+}
+#reviews .who strong,
+#reviews .who span {
+  display: block;
+}
+#reviews .who strong {
+  font-weight: 600;
+}
+#reviews .who span {
+  font-size: 15px;
+}
+@media (max-width: 1080px) {
+  #reviews .slides {
+    --show: 2;
+  }
+}
+@media (max-width: 700px) {
+  #reviews .slides {
+    --show: 1;
+  }
+  #reviews .slides > li {
+    padding: 22px;
+  }
+}

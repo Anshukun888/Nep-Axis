@@ -1,0 +1,25 @@
+{% extends "page.html" %}
+{% load business pages %}
+{% block title %}{{ service.name }} in Melbourne, Nep-Axis{% endblock %}
+{% block description %}{{ service.description }}{% endblock %}
+{% block crumbs %}<nav class="crumbs" aria-label="You are here"><a href="{% url 'services' %}">Services</a></nav>{% endblock %}
+{% block heading %}{{ service.name }}{% endblock %}
+{% block lead %}<p class="lead">{{ service.description }}</p>{% endblock %}
+{% block page %}
+<section class="band"><div class="in split"><div class="text">
+{{ service.about|linebreaks }}
+{% if service.includes %}<h2>What is included</h2><ul class="ticks">{% for point in service.includes|points %}<li>{{ point }}</li>{% endfor %}</ul>{% endif %}
+{% if service.good_to_know %}<h2>Before we come</h2><ul class="dots">{% for point in service.good_to_know|points %}<li>{{ point }}</li>{% endfor %}</ul>{% endif %}
+</div>
+<aside class="card">{% if service.has_online_price %}<h2>How the price works</h2><dl>
+<dt>Base price</dt><dd>{{ service.base_price|dollars }}</dd>
+<dt>Each bedroom</dt><dd>+ {{ service.price_per_bedroom|dollars }}</dd>
+<dt>Each bathroom</dt><dd>+ {{ service.price_per_bathroom|dollars }}</dd>
+{% for extra in extras %}<dt>{{ extra.name }}{% if extra.per_bedroom %}, for each bedroom{% endif %}</dt><dd>+ {{ extra.price|dollars }}</dd>{% endfor %}
+{% for discount in discounts %}<dt>{{ discount.name }} visits</dt><dd>{{ discount.discount_percent|floatformat }}% off</dd>{% endfor %}</dl>
+<a class="btn" href="{% url 'home' %}?service={{ service.slug }}#price">Get my price</a><a class="btn alt" href="{% url 'prices' %}">See the price guide</a><p class="note">Prices in Australian dollars. The calculator does not include extras. Message us to add one.{% if service.usual_time %} Usual time: {{ service.usual_time }}.{% endif %}</p>
+{% else %}<h2>Ask for a quote</h2><p>We price each site separately. Send us a message and tell us about yours.</p>{% with "Hi Nep-Axis, I need a quote for "|add:service.name|add:"." as message %}<a class="btn" href="{{ business|whatsapp:message }}">Get a quote on WhatsApp</a>{% endwith %}{% if business.phone %}<p>Or call <a href="{{ business.call_url }}">{{ business.phone }}</a>.</p>{% endif %}{% endif %}</aside></div></section>
+{% if types %}<section class="band soft types"><div class="in"><h2>Also part of {{ service.name|lower }}</h2><ul class="cards">{% include "website/parts/type_cards.html" %}</ul>{% include "website/parts/type_note.html" %}</div></section>{% endif %}
+{% if photos %}<section class="band soft"><div class="in"><h2>Before and after</h2>{% include "website/parts/photos.html" %}</div></section>{% endif %}
+{% if others %}<section class="band deep"><div class="in"><h2>Other services</h2>{% include "website/parts/service_list.html" with services=others %}</div></section>{% endif %}
+{% endblock %}

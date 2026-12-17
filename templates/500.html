@@ -1,0 +1,16 @@
+{% load static %}<!DOCTYPE html>
+{# Django shows this when something breaks, so it must not need the database or any other template. #}
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Something went wrong, Nep-Axis</title>
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+</head>
+<body>
+<main class="page"><div class="top band"><div class="in"><h1>Something went wrong</h1><p class="lead">The problem is on our side. Please try again in a few minutes.</p></div></div>
+<section class="band"><div class="in narrow text"><p>If you were sending a booking, check your email first. If you have a booking number, we have your request.</p><div><a class="btn" href="/">Go to the home page</a></div></div></section></main>
+</body>
+</html>

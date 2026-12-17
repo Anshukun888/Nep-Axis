@@ -1,0 +1,14 @@
+{% extends "page.html" %}
+{% load business %}
+{% block title %}Contact Nep-Axis Cleaning Service, Melbourne{% endblock %}
+{% block description %}Call, message or email Nep-Axis Cleaning Service. Servicing Melbourne.{% endblock %}
+{% block heading %}Contact us{% endblock %}
+{% block lead %}<p class="lead">Ask a question, change a booking or get a quote.</p>{% endblock %}
+{% block page %}
+<section class="band"><div class="in split"><div class="text"><ul class="links">
+{% if business.phone %}<li><a href="{{ business.call_url }}"><b>{{ business.phone }}</b><span>Call us. Best for changes to a booking.</span></a></li>{% endif %}
+{% if business.whatsapp_number %}<li><a href="{{ business|whatsapp:"Hi Nep-Axis, I have a question." }}" target="_blank" rel="noopener"><b>WhatsApp</b><span>Best for quotes, because you can send photos. Opens in a new tab.</span></a></li>{% endif %}
+{% if business.email %}<li><a href="mailto:{{ business.email }}"><b class="small">{{ business.email }}</b><span>Email us. Best for anything long or with a checklist.</span></a></li>{% endif %}</ul>
+<p>If you have a booking, tell us the number. It looks like NA-1024.</p></div>
+<aside class="card">{% if business.hours %}<h2>Hours</h2><p>{{ business.hours|linebreaksbr }}</p>{% endif %}<h2>Servicing Melbourne</h2><p>We come to you. {% for suburb in suburbs %}{{ suburb.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p><a class="btn" href="{% url 'home' %}#book">Book a clean</a></aside></div></section>
+{% endblock %}

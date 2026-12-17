@@ -20,8 +20,13 @@ The design is finished and approved. The work left is the backend and the extra 
 ## Services
 1. End of lease cleaning
 2. House cleaning
-3. Commercial cleaning (no online price; quote through WhatsApp)
+3. Commercial cleaning (not in the calculator; guide prices and a quote through WhatsApp)
 4. Disinfectant and deep cleaning
+
+The owner does not do roof restoration or industrial cleaning. Both are switched off in the admin.
+The owner says the other 32 types in `website.CleaningType` (office, carpet, bakery and so on) are part of these four.
+Nothing is chosen for the customer in the calculator, and extras are not in it. Only staff add extras, in the office.
+Only the main services are in the calculator. The other types show guide prices and go to WhatsApp for a quote.
 
 ## Booking rules
 - Customers have no login. Only the owner and staff log in.
@@ -42,10 +47,11 @@ The design is finished and approved. The work left is the backend and the extra 
 - The public form asks for suburb only. Staff collect the street address after confirming.
 - Never store card numbers. Never write real customer data into tests, logs or the repo.
 - Do not invent reviews, customer numbers, years of experience, guarantees or germ-kill claims.
+- Reviews come from `website.Review` only, in the words of a real customer who agreed. Without any, the section is hidden.
 - The photos are AI-made. Do not label them as the real team or real jobs.
 
 ## Still sample data (replace when the client sends the real details)
-Prices, the 17 suburbs, opening hours, ABN (missing), number of teams (assumed 2), the logo (draft).
+Prices (set from market research in December 2026, the owner must confirm them), usual job times, the 17 suburbs, opening hours, ABN and legal name (missing), late and no-access fees ($50 and $80, in Business settings), number of teams (assumed 2), the logo (draft).
 
 ## How to work
 - Do one phase of `PROMPTS.md` at a time. Show a short plan before changing many files.

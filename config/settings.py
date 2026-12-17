@@ -54,6 +54,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "bookings.context_processors.business",
+                "website.context_processors.links",
             ],
         },
     },
@@ -114,6 +115,9 @@ STORAGES = {
 STATIC_ROOT = BASE_DIR / "staticfiles"
 # Serve files straight from static/, even with DEBUG off and before collectstatic has run.
 WHITENOISE_USE_FINDERS = True
+# Photos uploaded in the admin. Django serves them only with DEBUG on. On the live server Nginx must serve /media/.
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
 # Some Windows computers report the wrong type for these files.
 mimetypes.add_type("text/css", ".css", True)
 mimetypes.add_type("text/javascript", ".js", True)

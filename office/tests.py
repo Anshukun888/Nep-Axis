@@ -239,7 +239,7 @@ class PhoneBookingTests(OfficeTestCase):
         self.client.force_login(self.staff)
         self.assertEqual(self.add().status_code, 302)
         booking = Booking.objects.get()
-        self.assertEqual(booking.total, 230)
+        self.assertEqual(booking.total, 190)
         self.assertEqual(booking.status, Status.CONFIRMED)
         self.assertEqual((booking.street_address, booking.staff_notes), ("1 Example St", "Called on Monday"))
         self.assertEqual(mail.outbox, [])  # No address, and the office knows about its own booking.

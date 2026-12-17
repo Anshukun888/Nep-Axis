@@ -69,7 +69,7 @@ class PhoneTests(SimpleTestCase):
 
 
 class SampleDataTests(TestCase):
-    """The database starts with the numbers from the approved design."""
+    """The database starts with these prices and times until the owner changes them."""
 
     def test_services(self):
         rows = Service.objects.values_list(
@@ -78,10 +78,10 @@ class SampleDataTests(TestCase):
         self.assertEqual(
             list(rows),
             [
-                ("end-of-lease-cleaning", 190, 95, 60, 2),
-                ("house-cleaning", 70, 30, 35, 1),
+                ("end-of-lease-cleaning", 140, 50, 45, 2),
+                ("house-cleaning", 60, 25, 25, 1),
                 ("commercial-cleaning", 0, 0, 0, 1),
-                ("disinfectant-and-deep-cleaning", 150, 60, 45, 2),
+                ("disinfectant-and-deep-cleaning", 130, 45, 35, 2),
             ],
         )
 
@@ -94,7 +94,7 @@ class SampleDataTests(TestCase):
     def test_extras_and_discounts(self):
         self.assertEqual(
             list(Extra.objects.values_list("name", "price", "per_bedroom")),
-            [("Oven", 65, False), ("Inside windows", 18, True), ("Fridge", 35, False)],
+            [("Oven", 55, False), ("Inside windows", 15, True), ("Fridge", 30, False)],
         )
         self.assertEqual(
             list(Frequency.objects.values_list("name", "discount_percent")),
@@ -114,7 +114,7 @@ class SampleDataTests(TestCase):
         self.assertFalse(settings_row.auto_confirm)
         self.assertEqual(settings_row.whatsapp_url("Hi"), "https://wa.me/61411596701?text=Hi")
         self.assertEqual(settings_row.call_url(), "tel:+61411596701")
-        self.assertEqual(settings_row.email, "Nepaxis063@gmail.com")
+        self.assertEqual(settings_row.email, "nepaxis.cleaning@gmail.com")
         self.assertEqual(settings_row.abn, "")
 
     def test_no_made_up_customers(self):

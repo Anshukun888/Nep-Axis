@@ -76,7 +76,14 @@ class SuburbAdmin(admin.ModelAdmin):
     list_editable = ["active"]
     list_filter = ["active"]
     search_fields = ["name"]
-    prepopulated_fields = {"slug": ["name"]}
+    filter_horizontal = ["nearby"]
+
+    # The slug is the address of the suburb's page, so it is fixed once saved.
+    def get_readonly_fields(self, request, obj=None):
+        return ["slug"] if obj else []
+
+    def get_prepopulated_fields(self, request, obj=None):
+        return {} if obj else {"slug": ["name"]}
 
 
 @admin.register(TimeSlot)
@@ -97,7 +104,8 @@ class DayOffAdmin(admin.ModelAdmin):
 class BusinessSettingsAdmin(admin.ModelAdmin):
     fieldsets = [
         ("Bookings", {"fields": ["teams", "auto_confirm", "booking_days_ahead"]}),
-        ("Contact details", {"fields": ["phone", "whatsapp_number", "email", "abn", "hours"]}),
+        ("Contact details", {"fields": ["phone", "whatsapp_number", "email", "instagram", "hours"]}),
+        ("Terms", {"fields": ["legal_name", "abn", "late_fee", "no_access_fee"]}),
         ("Emails to you", {"fields": ["alert_email"]}),
     ]
 
@@ -177,11 +185,11 @@ class BookingAdmin(admin.ModelAdmin):
         "suburb",
     ]
     autocomplete_fields = ["customer"]
-    readonly_fields = ["number", "customer_type", "price_lines", "email_lines", "created_at", "updated_at"]
+    readonly_fields = ["number", "customer_type", "customer_says", "price_lines", "email_lines", "created_at", "updated_at"]
     inlines = [BookingExtraInline]
     actions = ["confirm_bookings", "decline_bookings"]
     fieldsets = [
-        (None, {"fields": ["number", "status", "customer", "customer_type", "contact_email"]}),
+        (None, {"fields": ["number", "status", "customer", "customer_type", "customer_says", "contact_email"]}),
         ("Job", {"fields": ["service", "bedrooms", "bathrooms", "frequency"]}),
         ("When and where", {"fields": ["date", "slot", "suburb", "street_address"]}),
         ("Price", {"fields": ["price_lines", "total"]}),

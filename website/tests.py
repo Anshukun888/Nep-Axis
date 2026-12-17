@@ -5,7 +5,10 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.test import TestCase
 
-from .models import Promise
+from bookings.models import BusinessSettings
+
+from .icons import ICONS
+from .models import CleaningType, Promise
 
 
 class HomePageTests(TestCase):
@@ -13,6 +16,60 @@ class HomePageTests(TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Nep-Axis")
+
+    def test_visitors_see_no_link_to_the_staff_pages(self):
+        response = self.client.get("/")
+        self.assertNotContains(response, "Staff login")
+        self.assertNotContains(response, "/office/")
+        self.assertNotContains(response, "/admin/")
+
+
+class MenuTests(TestCase):
+    def test_menu_stays_on_the_home_page(self):
+        """The other pages have no hero to scroll back to."""
+        home = self.client.get("/").content.decode()
+        other = self.client.get("/services/").content.decode()
+        for section in ["services", "prices", "areas", "faq", "about", "contact"]:
+            with self.subTest(section=section):
+                self.assertEqual(home.count(f'id="{section}"'), 1)
+                self.assertIn(f'href="#{section}"', home.split("</nav>")[0])
+                self.assertIn(f'href="/#{section}"', other.split("</nav>")[0])
+
+    def test_phone_number_is_in_the_menu_and_the_book_button_is_not(self):
+        for phone in ["(03) 5550 0199", ""]:
+            BusinessSettings.objects.update(phone=phone)
+            before, menu = self.client.get("/").content.decode().split('id="main-menu"')
+            menu, after = menu.split("</nav>", 1)
+            self.assertEqual('class="tel" href="tel:+61355500199"' in menu, bool(phone))
+            self.assertNotIn("Book a clean", menu)
+            self.assertIn("Book a clean", after.split("</header>")[0])
+
+    def test_services_menu_lists_every_type_on_every_page(self):
+        CleaningType.objects.filter(slug="gym-cleaning").update(active=False)
+        for url in ["/", "/services/", "/contact/"]:
+            menu = self.client.get(url).content.decode().split('id="all-types"')[1].split("</nav>")[0]
+            with self.subTest(url=url):
+                self.assertIn('href="/services/house-cleaning/"', menu)
+                self.assertIn('href="/?quote=carpet-cleaning#book"', menu)
+                self.assertEqual(menu.count("?quote="), 27)
+                self.assertEqual(menu.count('href="/suburbs/'), 17 + 1)
+                self.assertIn("Call anytime", menu)
+                self.assertNotIn("Gym cleaning", menu)
+
+    def test_menu_link_chooses_the_type_in_the_booking_form(self):
+        page = self.client.get("/?quote=carpet-cleaning").content.decode()
+        self.assertIn('<option value="quote-carpet-cleaning" selected', page)
+        self.assertEqual(page.split('id="pick"')[1].split("</select>")[0].count(" selected"), 1)
+        page = self.client.get("/?quote=<script>x").content.decode()
+        self.assertNotIn(" selected", page.split('id="pick"')[1].split("</select>")[0])
+        self.assertNotIn("<script>x", page)
+
+    def test_nothing_is_chosen_in_the_calculator(self):
+        page = self.client.get("/").content.decode()
+        services = re.findall(r'<input[^>]*name="service"[^>]*>', page)
+        self.assertEqual(len(services), 3)
+        self.assertFalse([tag for tag in services if "checked" in tag])
+        self.assertNotIn('name="extras"', page)
 
 
 class PromiseTests(TestCase):
@@ -24,6 +81,12 @@ class PromiseTests(TestCase):
         self.assertContains(self.client.get("/"), "insured")
         Promise.objects.update(active=False)
         self.assertNotContains(self.client.get("/"), "What you can expect")
+
+
+    def test_every_card_has_its_own_icon(self):
+        page = self.client.get("/")
+        for name in ["dollar", "checklist", "camera", "drop", "calendar", "repeat"]:
+            self.assertContains(page, ICONS[name][1], count=1)
 
 
 class StylesheetTests(TestCase):

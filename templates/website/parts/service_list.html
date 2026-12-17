@@ -1,0 +1,1 @@
+{% load business %}<ul class="links prices">{% for service in services %}<li><a href="{{ service.get_absolute_url }}"><b>{{ service.name }}</b><em>{% if service.from_price is not None %}From {{ service.from_price|dollars }}{% else %}Quote{% endif %}</em><span>{{ service.description }}</span></a></li>{% endfor %}</ul>

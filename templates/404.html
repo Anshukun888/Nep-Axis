@@ -1,0 +1,6 @@
+{% extends "page.html" %}
+{% block title %}Page not found, Nep-Axis{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block heading %}We cannot find that page{% endblock %}
+{% block lead %}<p class="lead">The address may be wrong, or the page may have moved.</p>{% endblock %}
+{% block page %}<section class="band"><div class="in narrow text"><div class="row"><a class="btn" href="{% url 'home' %}">Go to the home page</a><a class="btn alt" href="{% url 'services' %}">See services</a></div><p>Looking for your booking? Open the link in your booking email, or <a href="{% url 'contact' %}">contact us</a> with your booking number.</p></div></section>{% endblock %}
