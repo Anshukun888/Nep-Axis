@@ -52,7 +52,7 @@ class PublicBookingEmailTests(EmailTestCase):
         self.assertEqual(len(mail.outbox), 2)
         customer, owner = self.sent_to("test@example.com")[0], self.sent_to("owner@example.com")[0]
         html = customer.alternatives[0].content
-        for text in [booking.number, "House cleaning", "Richmond", "7 am to 10 am", "$135"]:
+        for text in [booking.number, "House cleaning", "Newtown", "7 am to 10 am", "$135"]:
             with self.subTest(text=text):
                 self.assertIn(text, customer.body)
                 self.assertIn(text, html)
@@ -165,7 +165,7 @@ class AdminEmailTests(EmailTestCase):
             "bathrooms": 1,
             "date": self.day.isoformat(),
             "slot": self.slots[0].pk,
-            "suburb": "Richmond",
+            "suburb": "Newtown",
             "total": "",
             "bookingextra_set-TOTAL_FORMS": 0,
             "bookingextra_set-INITIAL_FORMS": 0,
@@ -184,7 +184,7 @@ class AdminEmailTests(EmailTestCase):
             with self.subTest(status=status):
                 mail.outbox.clear()
                 self.save(booking, status=status)
-                self.save(booking, status=status, suburb="Carlton")
+                self.save(booking, status=status, suburb="Marrickville")
                 (message,) = mail.outbox
                 self.assertIn(words, message.subject)
                 self.assertEqual(message.to, ["test@example.com"])
@@ -240,7 +240,7 @@ class ReminderTests(EmailTestCase):
         Booking.objects.filter(pk=booking.pk).update(created_at=timezone.now() - timedelta(hours=hours))
 
     def test_owner_is_reminded_once_a_day(self):
-        old, fresh, answered = self.add_booking(), self.add_booking(slot=1), self.add_booking(slot=2)
+        old, fresh, answered = self.add_booking(status="new"), self.add_booking(status="new", slot=1), self.add_booking(status="new", slot=2)
         self.make_old(old)
         self.make_old(fresh, hours=23)
         self.make_old(answered)
@@ -258,12 +258,12 @@ class ReminderTests(EmailTestCase):
         self.assertEqual(len(mail.outbox), 2)
 
     def test_nothing_is_sent_when_nothing_waits(self):
-        self.add_booking()
+        self.add_booking(status="new")
         self.assertIn("No bookings", self.remind())
         self.assertEqual(mail.outbox, [])
 
     def test_failed_reminder_is_tried_again(self):
-        self.make_old(self.add_booking())
+        self.make_old(self.add_booking(status="new"))
         with BROKEN, self.assertLogs("bookings.emails", "ERROR"), self.assertRaises(CommandError):
             self.remind()
         self.assertIn("Reminder sent", self.remind())
@@ -271,7 +271,7 @@ class ReminderTests(EmailTestCase):
 
 class KindTests(EmailTestCase):
     def test_every_customer_email_has_text_and_html(self):
-        booking = self.add_booking()
+        booking = self.add_booking(status="new")
         Booking.objects.update(contact_email="test@example.com")
         for status in KIND_FOR_STATUS:
             with self.subTest(status=status):
@@ -301,7 +301,7 @@ class LoginCommandTests(BookingTestCase):
     def test_owner_and_staff_can_do_the_right_things(self):
         output = self.run_command()
         self.assertNotIn("a-Long-test-pass", output)
-        booking = self.add_booking()
+        booking = self.add_booking(status="new")
 
         def code(name, *args):
             return self.client.get(reverse(f"admin:{name}", args=args)).status_code

@@ -23,32 +23,43 @@ def bookable_range(settings_row):
 class Calendar:
     """Free windows between two dates, read from the database once.
 
-    A job that needs several windows takes the one it starts in and the ones straight after it.
+    A confirmed job closes the window it starts in. A request nobody has answered closes nothing,
+    unless with_new is True. A longer job can still be running in the next window. That does not
+    close it on the website, because the office decides, but overlaps() tells the office.
     """
 
-    def __init__(self, first, last, *, ignore_booking=None):
+    def __init__(self, first, last, *, ignore_booking=None, with_new=False):
         self.teams = BusinessSettings.load().teams
         # Switched-off windows stay in this list, so a long job cannot jump over one.
         self.slots = list(TimeSlot.objects.all())
         self.days_off = set(DayOff.objects.filter(date__range=(first, last)).values_list("date", flat=True))
-        self.used = defaultdict(Counter)
-        position = {slot.pk: index for index, slot in enumerate(self.slots)}
-        bookings = Booking.objects.filter(date__range=(first, last)).exclude(status__in=Booking.FREES_PLACE)
+        self.position = {slot.pk: index for index, slot in enumerate(self.slots)}
+        self.starting, self.running = defaultdict(Counter), defaultdict(Counter)
+        statuses = [*Booking.HOLDS_PLACE, Booking.Status.NEW] if with_new else Booking.HOLDS_PLACE
+        bookings = Booking.objects.filter(date__range=(first, last), status__in=statuses)
         if ignore_booking:
             bookings = bookings.exclude(pk=ignore_booking)
         for day, slot_id, length in bookings.values_list("date", "slot_id", "service__slots_needed"):
-            start = position[slot_id]
-            self.used[day].update(range(start, start + length))
+            start = self.position[slot_id]
+            self.starting[day][start] += 1
+            self.running[day].update(range(start, start + length))
+
+    def is_booked(self, day, slot):
+        """True when as many jobs start in this window as there are teams."""
+        return self.starting[day][self.position[slot.pk]] >= self.teams
+
+    def overlaps(self, day, slot, service):
+        """True when every team may be at another job during some part of this one."""
+        start = self.position[slot.pk]
+        return any(self.running[day][i] >= self.teams for i in range(start, start + service.slots_needed))
 
     def status(self, day, slot, service):
-        start = next((i for i, item in enumerate(self.slots) if item.pk == slot.pk), None)
-        if start is None or not self.slots[start].active:
+        start = self.position.get(slot.pk)
+        if start is None or not self.slots[start].active or self.is_booked(day, slot):
             return FULL
         needed = range(start, start + service.slots_needed)
         if needed.stop > len(self.slots) or not all(self.slots[i].active for i in needed):
             return TOO_LATE
-        if any(self.used[day][i] >= self.teams for i in needed):
-            return FULL
         return OPEN
 
     def statuses(self, day, service):

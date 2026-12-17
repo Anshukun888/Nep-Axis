@@ -1,9 +1,11 @@
 {% extends "office/base.html" %}
+{% load office %}
 {% block title %}Staff login, Nep-Axis{% endblock %}
-{% block office %}<div class="narrow"><h1>Staff login</h1>
+{% block office %}<div class="card narrow login"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><div><h1>{% block heading %}Staff login{% endblock %}</h1><p>{% block about %}For the team: today's jobs, the week and bookings.{% endblock %}</p></div>
 <form method="post" class="stack">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
 {% for error in form.non_field_errors %}<p class="err" role="alert">{{ error }}</p>{% endfor %}
 {% include "office/field.html" with field=form.username %}
 {% include "office/field.html" with field=form.password %}
 <button class="btn">Log in</button></form>
+<div class="other"><p>Not the right page?</p>{% block other %}<a class="btn alt" href="{% url 'admin:login' %}">{% icon "lock" %}Admin login</a>{% endblock %}</div>
 <p><a href="{% url 'home' %}">Back to the website</a></p></div>{% endblock %}

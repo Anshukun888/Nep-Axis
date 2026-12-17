@@ -116,6 +116,9 @@ footer .river {
   stroke: #5b9bd3;
   stroke-width: 2px;
 }
+footer .harbour {
+  stroke-width: 4px;
+}
 footer .frame text {
   fill: var(--ink);
   font-size: 12px;

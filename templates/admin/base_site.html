@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }}, {% endif %}{{ title }}, Nep-Axis office{% endblock %}
+{% block dark-mode-vars %}{% endblock %}
+{% block responsive %}{{ block.super }}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap">
+<link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}">
+<link rel="stylesheet" href="{% static 'css/office-menu.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
+{% block header %}{% if has_permission %}{% include "office/side.html" %}{% else %}<div id="header"><strong>Nep-Axis office</strong></div>{% endif %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}

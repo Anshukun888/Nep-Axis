@@ -4,7 +4,7 @@
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
 <main id="done" class="band"><div class="in g"><div class="t">
-{% if booking.status == "new" %}<h1>We have your request</h1><p>The office will check it and get back to you. Your time is held while you wait.</p>
+{% if booking.status == "new" %}<h1>We have your request</h1><p>The office will check it and get back to you. The time is yours once we confirm it.</p>
 {% elif booking.status == "confirmed" %}<h1>Your booking is confirmed</h1><p>We will see you on the day. The office will ask you for the street address.</p>
 {% elif booking.status == "done" %}<h1>This job is done</h1><p>Thank you for booking with us.</p>
 {% elif booking.status == "cancelled" %}<h1>This booking is cancelled</h1><p>Contact us if you would like another time.</p>

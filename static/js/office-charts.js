@@ -24,7 +24,7 @@
   document.querySelectorAll("canvas[data-chart]").forEach((canvas) => {
     const key = canvas.dataset.chart,
       { labels, series } = D[key],
-      sideways = key == "services" || key == "suburbs",
+      sideways = !labels.some((l) => /\d{4}$/.test(l)), // Everything that is not one bar for each month
       money = key == "income",
       two = series.length > 1,
       values = { beginAtZero: true, stacked: two, grid: { color: "#0b2a4a1f" }, border: { display: false } },

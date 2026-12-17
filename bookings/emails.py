@@ -38,7 +38,7 @@ CUSTOMER_TEXT = {
     Kind.RECEIVED: (
         "We have your booking request {number}",
         "We have your request",
-        "The office will check it and get back to you. Your time is held while you wait.",
+        "The office will check it and get back to you. The time is yours once we confirm it.",
     ),
     Kind.CONFIRMED: (
         "Your booking {number} is confirmed",
@@ -129,6 +129,7 @@ def build(log, connection):
         subject, heading, text = CUSTOMER_TEXT[log.kind]
         subject = subject.format(number=log.booking.number)
         context |= {"heading": heading, "text": text, "link": full_url(log.booking.get_absolute_url())}
+        context["terms_link"] = full_url(reverse("terms"))
         template = "customer"
     elif log.kind == Kind.OWNER_NEW:
         if log.booking.customer_says:

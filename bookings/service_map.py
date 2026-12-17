@@ -6,10 +6,10 @@ The drawing is the coast of Australia in Web Mercator, so it has the right shape
 import math
 
 # Change these only together with the drawing.
-WEST, NORTH, UNITS = 144.6, -37.66, 580  # The zero point, and the units in one degree of longitude
+WEST, NORTH, UNITS = 150.6, -33.6, 580  # The zero point, and the units in one degree of longitude
 
-# Places further away are a typing mistake, or work that is not in Melbourne.
-MELBOURNE = {"longitude": (144.2, 145.9), "latitude": (-38.5, -37.2)}
+# Places further away are a typing mistake, or work that is not in Sydney.
+SYDNEY = {"longitude": (150.4, 151.5), "latitude": (-34.3, -33.4)}
 
 PADDING = 26
 SMALLEST = 140  # With one suburb, do not zoom in any closer than this
@@ -20,11 +20,11 @@ def mercator(latitude):
 
 
 def spot(latitude, longitude):
-    """The place on the drawing, or None when it is unknown or not near Melbourne."""
+    """The place on the drawing, or None when it is unknown or not near Sydney."""
     if latitude is None or longitude is None:
         return None
     latitude, longitude = float(latitude), float(longitude)
-    (west, east), (south, north) = MELBOURNE["longitude"], MELBOURNE["latitude"]
+    (west, east), (south, north) = SYDNEY["longitude"], SYDNEY["latitude"]
     if not (west <= longitude <= east and south <= latitude <= north):
         return None
     return {

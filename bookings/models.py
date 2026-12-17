@@ -35,7 +35,8 @@ class Service(models.Model):
     slots_needed = models.PositiveSmallIntegerField(
         default=1,
         validators=[MinValueValidator(1)],
-        help_text="How many arrival windows in a row this job takes.",
+        help_text="How many arrival windows this job usually takes. Customers cannot start it too late in the day, "
+        "and the office gets a warning when two jobs may overlap.",
     )
     can_auto_confirm = models.BooleanField(
         default=False,
@@ -119,10 +120,10 @@ class Suburb(models.Model):
         decimal_places=4,
         null=True,
         blank=True,
-        help_text="For the dot on the map in the footer, such as -37.8230. "
+        help_text="For the dot on the map in the footer, such as -33.8980. "
         "Right-click the suburb in Google Maps to see both numbers. Use the middle of the suburb, not an address.",
     )
-    longitude = models.DecimalField(max_digits=7, decimal_places=4, null=True, blank=True, help_text="Such as 144.9980.")
+    longitude = models.DecimalField(max_digits=7, decimal_places=4, null=True, blank=True, help_text="Such as 151.1790.")
 
     objects = SuburbQuerySet.as_manager()
 
@@ -181,7 +182,8 @@ class BusinessSettings(models.Model):
     """One row only. Read it with BusinessSettings.load()."""
 
     teams = models.PositiveSmallIntegerField(
-        default=2, validators=[MinValueValidator(1)], help_text="How many jobs can run in the same arrival window."
+        default=1, validators=[MinValueValidator(1)], help_text="How many jobs can start in the same arrival window. "
+        "1 means a time is closed after one confirmed booking."
     )
     auto_confirm = models.BooleanField(
         "auto-confirm house cleaning",
@@ -301,6 +303,8 @@ class Booking(models.Model):
         NEW = "new", "I am a new customer"
         RETURNING = "returning", "I have booked before"
 
+    # Only these close a time. A new booking is a request, so others can still ask for the same time.
+    HOLDS_PLACE = [Status.CONFIRMED, Status.DONE]
     FREES_PLACE = [Status.DECLINED, Status.CANCELLED]
 
     objects = BookingQuerySet.as_manager()
@@ -318,6 +322,13 @@ class Booking(models.Model):
         choices=CustomerSays,
         blank=True,
         help_text="The answer on the booking form. The office works out the customer type from the phone and email.",
+    )
+    accepted_terms = models.DateField(
+        "accepted the terms of",
+        null=True,
+        blank=True,
+        editable=False,
+        help_text="The date on the terms the customer accepted on the booking form. Empty for bookings made by staff.",
     )
     service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="bookings")
     bedrooms = models.PositiveSmallIntegerField(default=0)

@@ -1,22 +1,9 @@
 {% extends "office/base.html" %}
-{% load business %}
-{% block office %}<h1>Jobs</h1>
+{% load business office %}
+{% block title %}Today, Nep-Axis office{% endblock %}
+{% block office %}<div class="top"><div><h1>Today</h1><p>{{ today|date:"l j F Y" }}</p></div>{% if perms.bookings.add_booking %}<a class="btn" href="{% url 'office_add' %}">{% icon "plus" %}Add booking</a>{% endif %}</div>
+<ul class="tiles">{% for tile in tiles %}<li{% if tile.alert %} class="alert"{% endif %}><a href="{{ tile.link }}"><b>{% if "money" in tile %}{{ tile.money|dollars }}{% else %}{{ tile.number }}{% endif %}</b><span>{{ tile.name }}</span></a></li>{% endfor %}</ul>
 {% if failed_emails %}<p class="warning">Emails that were not sent: {{ failed_emails }}. <a href="{% url 'admin:bookings_emaillog_changelist' %}?status__exact=failed">See them and send again</a></p>{% endif %}
-{% for section in sections %}<section><h2>{{ section.title }}{% if section.bookings %} <span class="count">{{ section.bookings|length }}</span>{% endif %}</h2>
-{% if section.bookings %}<ul class="jobs">{% for booking in section.bookings %}<li>
-<div><a class="job" href="{% url 'office_booking' booking.pk %}"><b>{{ booking.date|date:"D j M" }}, {{ booking.slot }}</b><span>{{ booking.service.name }}, {{ booking.suburb }}</span></a>
-<p>{{ booking.customer.name }}, <a href="{{ booking.customer.call_url }}">{{ booking.customer.phone }}</a></p>
-<p class="meta"><span class="tag {{ booking.status }}">{{ booking.get_status_display }}</span><span>{{ booking.number }}</span><span>{{ booking.returning|yesno:"Existing customer,New customer" }}</span><span>{% if booking.total is not None %}{{ booking.total|dollars }}{% else %}No price yet{% endif %}</span></p></div>
-{% include "office/actions.html" with back="home" %}</li>{% endfor %}</ul>
-{% else %}<p class="empty">{{ section.empty }}</p>{% endif %}</section>{% endfor %}
-<section><h2>Change things</h2><ul class="links">
-<li><a href="{% url 'admin:bookings_booking_changelist' %}">All bookings</a></li>
-<li><a href="{% url 'admin:bookings_customer_changelist' %}">Customers</a></li>
-{% if user.is_superuser %}<li><a href="{% url 'admin:bookings_service_changelist' %}">Services and prices</a></li>
-<li><a href="{% url 'admin:bookings_extra_changelist' %}">Extras</a></li>
-<li><a href="{% url 'admin:bookings_suburb_changelist' %}">Suburbs</a></li>
-<li><a href="{% url 'admin:bookings_timeslot_changelist' %}">Arrival windows</a></li>
-<li><a href="{% url 'admin:bookings_dayoff_changelist' %}">Days off</a></li>
-<li><a href="{% url 'admin:bookings_businesssettings_changelist' %}">Business settings</a></li>
-<li><a href="{% url 'admin:website_promise_changelist' %}">Promises to customers</a></li>{% endif %}
-</ul></section>{% endblock %}
+{% for section in sections %}<section id="list-{{ forloop.counter }}"><h2>{{ section.title }}{% if section.bookings %} <span class="count">{{ section.bookings|length }}</span>{% endif %}</h2>
+{% if section.bookings %}<ul class="jobs">{% for booking in section.bookings %}{% include "office/job.html" with back="home" %}{% endfor %}</ul>
+{% else %}<p class="empty">{{ section.empty }}</p>{% endif %}</section>{% endfor %}{% endblock %}

@@ -127,6 +127,7 @@
     calc(); // The browser may have put back older answers
     times();
     // After a mistake, go to the first field that needs fixing. Earlier than this, the jump to #book undoes it.
-    $("bf").querySelector("[aria-invalid=true]")?.focus({ preventScroll: true });
+    const wrong = $("bf").querySelector("[aria-invalid=true]");
+    (wrong?.hidden ? $("bf").querySelector(".times button") : wrong)?.focus({ preventScroll: true });
   });
 }

@@ -52,7 +52,7 @@ class Review(models.Model):
         "stars", validators=[MinValueValidator(1), MaxValueValidator(5)], help_text="1 to 5, as the customer gave it."
     )
     text = models.TextField("review", max_length=600, help_text="The customer's own words.")
-    about = models.CharField(max_length=80, blank=True, help_text="For example: House cleaning, Richmond")
+    about = models.CharField(max_length=80, blank=True, help_text="For example: House cleaning, Newtown")
     real_customer = models.BooleanField(
         "a real customer wrote this and agreed to show it",
         default=False,

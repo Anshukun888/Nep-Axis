@@ -12,5 +12,6 @@
     });
   service.addEventListener("change", check);
   addEventListener("pageshow", check);
-  $("add").querySelector("[aria-invalid=true]")?.focus();
+  const wrong = $("add").querySelector("[aria-invalid=true]");
+  (wrong?.hidden ? $("add").querySelector(".times button") : wrong)?.focus();
 }

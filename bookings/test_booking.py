@@ -21,6 +21,8 @@ HOUSE, LEASE, DEEP = "house-cleaning", "end-of-lease-cleaning", "disinfectant-an
 class BookingTestCase(TestCase):
     def setUp(self):
         cache.clear()
+        BusinessSettings.load()
+        self.change_settings(teams=2)
         self.day = timezone.localdate() + timedelta(days=10)
         self.slots = list(TimeSlot.objects.all())
 
@@ -30,12 +32,12 @@ class BookingTestCase(TestCase):
     def change_settings(self, **values):
         BusinessSettings.objects.update(**values)
 
-    def add_booking(self, slug=HOUSE, slot=0, status=Booking.Status.NEW, day=None):
+    def add_booking(self, slug=HOUSE, slot=0, status=Booking.Status.CONFIRMED, day=None):
         customer = Customer.objects.create(name="Someone Else", phone="0400 999 999")
         return Booking.objects.create(
             customer=customer,
             service=self.service(slug),
-            suburb="Carlton",
+            suburb="Marrickville",
             date=day or self.day,
             slot=self.slots[slot],
             status=status,
@@ -48,10 +50,11 @@ class BookingTestCase(TestCase):
             "bathrooms": 1,
             "frequency": Frequency.objects.get(name="Once").pk,
             "customer_says": "new",
+            "accept_terms": "on",
             "name": "Test Person",
             "phone": "0400 000 000",
             "email": "test@example.com",
-            "suburb": "Richmond",
+            "suburb": "Newtown",
             "date": self.day.isoformat(),
             "slot": self.slots[0].pk,
             "website": "",
@@ -95,31 +98,35 @@ class FreeTimeTests(BookingTestCase):
     def test_a_window_is_full_when_every_team_is_busy(self):
         self.add_booking()
         self.assertEqual(self.states(), ["open", "open", "open"])
-        self.add_booking(status=Booking.Status.CONFIRMED)
+        self.add_booking(status=Booking.Status.DONE)
         self.assertEqual(self.states(), ["full", "open", "open"])
         self.change_settings(teams=3)
         self.assertEqual(self.states(), ["open", "open", "open"])
 
-    def test_declined_and_cancelled_bookings_free_the_place(self):
+    def test_only_confirmed_bookings_close_a_time(self):
         self.change_settings(teams=1)
         booking = self.add_booking()
         self.assertEqual(self.states()[0], "full")
-        for status in [Booking.Status.DECLINED, Booking.Status.CANCELLED]:
+        for status in [Booking.Status.NEW, Booking.Status.DECLINED, Booking.Status.CANCELLED]:
             with self.subTest(status=status):
                 booking.status = status
                 booking.save()
                 self.assertEqual(self.states()[0], "open")
 
-    def test_a_long_job_needs_free_windows_in_a_row(self):
+    def test_a_booking_closes_only_its_own_time(self):
         self.change_settings(teams=1)
         self.assertEqual(self.states(LEASE), ["open", "open", "too_late"])
         self.add_booking(slot=1)
-        self.assertEqual(self.states(LEASE), ["full", "full", "too_late"])
+        self.assertEqual(self.states(LEASE), ["open", "full", "too_late"])
+        self.add_booking(LEASE, slot=0, day=self.day + timedelta(days=1))
+        self.assertEqual(self.states(HOUSE, self.day + timedelta(days=1)), ["full", "open", "open"])
 
-    def test_a_long_job_fills_every_window_it_uses(self):
+    def test_overlap_of_a_long_job_is_known_to_the_office(self):
         self.change_settings(teams=1)
         self.add_booking(LEASE, slot=0)
-        self.assertEqual(self.states(HOUSE), ["full", "full", "open"])
+        calendar = Calendar(self.day, self.day)
+        found = [calendar.overlaps(self.day, slot, self.service(HOUSE)) for slot in self.slots]
+        self.assertEqual(found, [True, True, False])
 
     def test_a_long_job_cannot_jump_over_a_switched_off_window(self):
         TimeSlot.objects.filter(pk=self.slots[1].pk).update(active=False)
@@ -198,8 +205,8 @@ class PublicFormTests(BookingTestCase):
                 self.assertRefused(self.send(date=day.isoformat()), "date")
         self.assertFalse(Booking.objects.exists())
 
-    def test_today_is_the_day_in_melbourne(self):
-        # 8 pm on 1 June in UTC is already 2 June in Melbourne.
+    def test_today_is_the_day_in_sydney(self):
+        # 8 pm on 1 June in UTC is already 2 June in Sydney.
         now = datetime(2030, 6, 1, 20, 0, tzinfo=ZoneInfo("UTC"))
         with patch("django.utils.timezone.now", return_value=now):
             self.assertRefused(self.send(date="2030-06-02"), "date")
@@ -209,12 +216,27 @@ class PublicFormTests(BookingTestCase):
     def test_last_place_cannot_be_taken_twice(self):
         self.change_settings(teams=1)
         self.assertEqual(self.send().status_code, 302)
+        Booking.objects.update(status=Booking.Status.CONFIRMED)
         response = self.send(name="Second Person", phone="0400 111 111", email="second@example.com")
         self.assertRefused(response, "slot", status=409)
-        self.assertContains(response, "has just been taken", status_code=409)
+        self.assertContains(response, "This time is already booked", status_code=409)
         self.assertContains(response, 'value="Second Person"', status_code=409)
         self.assertEqual(Booking.objects.count(), 1)
         self.assertEqual(Customer.objects.count(), 1)
+
+    def test_a_request_does_not_close_the_time_for_others(self):
+        self.change_settings(teams=1)
+        self.send()
+        second = self.send(name="Second Person", phone="0400 111 111", email="second@example.com")
+        self.assertEqual(second.status_code, 302)
+        self.assertEqual(Booking.objects.filter(status="new").count(), 2)
+
+    def test_the_same_form_sent_twice_makes_one_booking(self):
+        key = self.client.get(reverse("home")).context["form"]["form_key"].value()
+        self.assertEqual(self.send(form_key=key).url, self.send(form_key=key).url)
+        self.assertEqual(Booking.objects.count(), 1)
+        self.send(form_key=key, slot=self.slots[1].pk)  # Went back and chose another time
+        self.assertEqual(Booking.objects.count(), 2)
 
     def test_a_long_job_cannot_start_in_the_last_window(self):
         self.assertRefused(self.send(service=LEASE, slot=self.slots[2].pk), "slot", status=409)
@@ -273,13 +295,20 @@ class AutoConfirmTests(BookingTestCase):
 
     def test_house_cleaning_confirms_by_itself(self):
         self.change_settings(auto_confirm=True)
-        self.assertEqual(self.status_after(suburb="richmond "), "confirmed")
-        self.assertEqual(Booking.objects.get().suburb, "Richmond")
+        self.assertEqual(self.status_after(suburb="newtown "), "confirmed")
+        self.assertEqual(Booking.objects.get().suburb, "Newtown")
+
+    def test_it_waits_when_a_long_job_or_another_request_is_in_the_way(self):
+        self.change_settings(auto_confirm=True, teams=1)
+        self.add_booking(LEASE, slot=0)
+        self.assertEqual(self.status_after(slot=self.slots[1].pk), "new")
+        self.add_booking(slot=2, status=Booking.Status.NEW)
+        self.assertEqual(self.status_after(slot=self.slots[2].pk), "new")
 
     def test_everything_else_waits(self):
         self.assertEqual(self.status_after(), "new")  # The switch is off.
         self.change_settings(auto_confirm=True, teams=9)
-        self.assertEqual(self.status_after(suburb="Geelong"), "new")
+        self.assertEqual(self.status_after(suburb="Newcastle"), "new")
         self.assertEqual(self.status_after(service=LEASE), "new")
         Service.objects.filter(slug=HOUSE).update(can_auto_confirm=False)
         self.assertEqual(self.status_after(), "new")
@@ -322,18 +351,18 @@ class CustomerMatchTests(BookingTestCase):
 
 class PageTests(BookingTestCase):
     def test_home_page_uses_the_database(self):
-        self.change_settings(phone="(03) 5550 0199", hours="Every day\n8 am to 5 pm", whatsapp_number="0400 000 000")
+        self.change_settings(phone="(02) 5550 0199", hours="Every day\n8 am to 5 pm", whatsapp_number="0400 000 000")
         Service.objects.filter(slug=HOUSE).update(name="Barbecue")
         page = self.client.get(reverse("home"))
-        for text in ["(03) 5550 0199", "Barbecue", "Werribee", "Open Every day, 8 am to 5 pm.", "wa.me/61400000000"]:
+        for text in ["(02) 5550 0199", "Barbecue", "Blacktown", "Open Every day, 8 am to 5 pm.", "wa.me/61400000000"]:
             with self.subTest(text=text):
                 self.assertContains(page, text)
 
     def test_floating_call_and_whatsapp_buttons(self):
-        self.change_settings(phone="(03) 5550 0199", whatsapp_number="0400 000 000")
+        self.change_settings(phone="(02) 5550 0199", whatsapp_number="0400 000 000")
         for url in [reverse("home"), self.add_booking().get_absolute_url()]:
             page = self.client.get(url)
-            self.assertContains(page, 'class="call" href="tel:+61355500199"', count=1)
+            self.assertContains(page, 'class="call" href="tel:+61255500199"', count=1)
             self.assertContains(page, 'href="https://wa.me/61400000000?text=Hi%20Nep-Axis%2C%20I%20have')
         self.change_settings(phone="")
         self.assertNotContains(self.client.get(reverse("home")), "tel:")
@@ -380,7 +409,7 @@ class AdminBookingTests(BookingTestCase):
             "bathrooms": 1,
             "date": self.day.isoformat(),
             "slot": self.slots[0].pk,
-            "suburb": "Richmond",
+            "suburb": "Newtown",
             "total": "",
             "bookingextra_set-TOTAL_FORMS": 1,
             "bookingextra_set-INITIAL_FORMS": 0,
@@ -408,7 +437,7 @@ class AdminBookingTests(BookingTestCase):
     def test_full_time_and_day_off_are_refused(self):
         self.change_settings(teams=1)
         self.add_booking()
-        self.assertContains(self.save(), "All teams are busy")
+        self.assertContains(self.save(), "This time is already booked")
         DayOff.objects.create(date=self.day)
         self.assertContains(self.save(slot=self.slots[1].pk), "This is a day off")
         self.assertEqual(Booking.objects.count(), 1)
@@ -416,12 +445,12 @@ class AdminBookingTests(BookingTestCase):
     def test_a_full_booking_can_still_be_edited(self):
         self.change_settings(teams=1)
         booking = self.add_booking()
-        self.assertEqual(self.save(booking, suburb="Fitzroy").status_code, 302)
+        self.assertEqual(self.save(booking, suburb="Bondi").status_code, 302)
         booking.refresh_from_db()
-        self.assertEqual(booking.suburb, "Fitzroy")
+        self.assertEqual(booking.suburb, "Bondi")
 
     def test_a_cancelled_booking_needs_a_free_place_to_come_back(self):
         self.change_settings(teams=1)
         cancelled = self.add_booking(status=Booking.Status.CANCELLED)
         self.add_booking()
-        self.assertContains(self.save(cancelled, status="confirmed"), "All teams are busy")
+        self.assertContains(self.save(cancelled, status="confirmed"), "This time is already booked")

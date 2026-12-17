@@ -36,11 +36,11 @@ class MenuTests(TestCase):
                 self.assertIn(f'href="/#{section}"', other.split("</nav>")[0])
 
     def test_phone_number_is_in_the_menu_and_the_book_button_is_not(self):
-        for phone in ["(03) 5550 0199", ""]:
+        for phone in ["(02) 5550 0199", ""]:
             BusinessSettings.objects.update(phone=phone)
             before, menu = self.client.get("/").content.decode().split('id="main-menu"')
             menu, after = menu.split("</nav>", 1)
-            self.assertEqual('class="tel" href="tel:+61355500199"' in menu, bool(phone))
+            self.assertEqual('class="tel" href="tel:+61255500199"' in menu, bool(phone))
             self.assertNotIn("Book a clean", menu)
             self.assertIn("Book a clean", after.split("</header>")[0])
 

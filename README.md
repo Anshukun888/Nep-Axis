@@ -33,6 +33,7 @@ Open http://127.0.0.1:8000
 ## Office and admin
 
 Fill in ADMIN_* and STAFF_* in `.env`, make the logins once, then open http://127.0.0.1:8000/office/
+The owner's dashboard, with charts, the Excel export and every table to change, is at http://127.0.0.1:8000/admin/
 
     python manage.py create_logins
 
@@ -57,7 +58,7 @@ To see the error pages while building, open /preview-404/ and /preview-500/
 
     config/                        Django settings and main URLs
     website/                       App that shows the public pages
-    office/                        Private pages for the owner and staff, at /office/
+    office/                        Private pages for the owner and staff, at /office/, and the admin's dashboard and Excel export
     bookings/                      Database for bookings, prices and settings, and the owner admin
     templates/base.html            Page frame: head, header, footer
     templates/partials/            Header, footer, logo

@@ -1,21 +1,26 @@
+from collections import Counter
 from datetime import timedelta
 from functools import wraps
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db.models import Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from bookings.availability import Calendar, bookable_range
 from bookings.emails import KIND_FOR_STATUS
-from bookings.models import Booking, EmailLog
+from bookings.models import Booking, BusinessSettings, EmailLog
 from bookings.services import BookingProblem, can_change, change_status, create_booking
 
 from .forms import StaffBookingForm, StaffDetailsForm
-from .stats import chart_data
 
 Status = Booking.Status
 
@@ -47,12 +52,32 @@ def all_bookings():
     return Booking.objects.select_related("customer", "service", "slot", "frequency").with_returning()
 
 
+def mark_clashes(bookings):
+    """What staff must know before they confirm a new booking.
+
+    clash: a confirmed job has this time. overlap: a longer job may still be running.
+    others: how many more requests are waiting for the same time.
+    """
+    new = [booking for booking in bookings if booking.status == Status.NEW]
+    if not new:
+        return
+    days = [booking.date for booking in new]
+    calendar = Calendar(min(days), max(days))
+    waiting = Booking.objects.filter(status=Status.NEW, date__range=(min(days), max(days)))
+    same_time = Counter(waiting.values_list("date", "slot"))
+    for booking in new:
+        booking.clash = calendar.is_booked(booking.date, booking.slot)
+        booking.overlap = not booking.clash and calendar.overlaps(booking.date, booking.slot, booking.service)
+        booking.others = 0 if booking.clash else same_time[booking.date, booking.slot_id] - 1
+
+
 def add_actions(bookings):
+    mark_clashes(bookings)
     for booking in bookings:
         booking.actions = [
             {"status": status, "label": label, "ask": question}
             for status, label, question in ACTIONS
-            if can_change(booking, status)
+            if can_change(booking, status) and not (status == Status.CONFIRMED and booking.clash)
         ]
     return bookings
 
@@ -76,11 +101,100 @@ def home(request):
     sections = [
         {"title": title, "bookings": add_actions(list(rows)), "empty": empty} for title, rows, empty in sections
     ]
+    tiles = [
+        {"name": section["title"], "number": len(section["bookings"]), "link": f"#list-{place}"}
+        for place, section in enumerate(sections[:3], 1)
+    ]
+    tiles[0]["alert"] = tiles[0]["number"] > 0
+    if request.user.is_superuser:
+        done = Booking.objects.filter(status=Status.DONE, date__year=today.year, date__month=today.month)
+        income = done.aggregate(sum=Sum("total"))["sum"] or 0
+        tiles.append({"name": "Income this month", "money": income, "link": reverse("admin:index")})
     context = {
+        "today": today,
+        "tiles": tiles,
         "sections": [section for section in sections if section["bookings"] or section["empty"]],
         "failed_emails": EmailLog.objects.filter(status=EmailLog.Status.FAILED).count(),
     }
     return render(request, "office/home.html", context)
+
+
+def typed_day(text):
+    """A day from the address bar, or None."""
+    try:
+        day = parse_date(text)
+    except ValueError:
+        return None
+    return day if day and 2000 <= day.year <= 2100 else None
+
+
+@require_GET
+@office_page("bookings.view_booking")
+def week(request):
+    """Seven days with every arrival window: who is coming, and what is still free."""
+    today = timezone.localdate()
+    chosen = typed_day(request.GET.get("day", "")) or today
+    monday = chosen - timedelta(days=chosen.weekday())
+    days = [monday + timedelta(days=n) for n in range(7)]
+    calendar = Calendar(days[0], days[-1])
+    first, last = bookable_range(BusinessSettings.load())
+    jobs = {}
+    for item in all_bookings().filter(date__range=(days[0], days[-1])).exclude(status__in=Booking.FREES_PLACE):
+        start = calendar.position[item.slot_id]
+        for number in range(start, start + item.service.slots_needed):
+            jobs.setdefault((item.date, number), []).append({"booking": item, "goes_on": number > start})
+    used = {number for _, number in jobs}
+    rows = [number for number, slot in enumerate(calendar.slots) if slot.active or number in used]
+
+    def window(day, number):
+        here = jobs.get((day, number), [])
+        free = calendar.slots[number].active and calendar.starting[day][number] < calendar.teams
+        return {
+            "slot": calendar.slots[number],
+            "jobs": here,
+            "can_add": free and first <= day <= last and day not in calendar.days_off,
+        }
+
+    context = {
+        "days": [
+            {
+                "date": day,
+                "past": day < today,
+                "today": day == today,
+                "off": day in calendar.days_off,
+                "windows": [window(day, number) for number in rows],
+            }
+            for day in days
+        ],
+        "rows": len(rows) + 1,
+        "before": monday - timedelta(days=7),
+        "after": monday + timedelta(days=7),
+        "this_week": days[0] <= today <= days[-1],
+    }
+    return render(request, "office/week.html", context)
+
+
+@require_GET
+@office_page("bookings.view_booking")
+def bookings(request):
+    """Every booking, with a search and a filter."""
+    words, chosen = request.GET.get("q", "").strip(), request.GET.get("status", "")
+    rows = all_bookings().order_by("-date", "slot__start_time", "-id")
+    if chosen in Status.values:
+        rows = rows.filter(status=chosen)
+    if words:
+        fields = ["number", "customer__name", "customer__email", "contact_email", "suburb", "street_address"]
+        found = Q()
+        for field in fields:
+            found |= Q(**{f"{field}__icontains": words})
+        digits = "".join(letter for letter in words if letter.isdecimal()).lstrip("0")  # Saved as +61..., without the 0
+        if len(digits) >= 3:
+            found |= Q(customer__phone_normalised__contains=digits)
+        rows = rows.filter(found)
+    page = Paginator(rows, 25).get_page(request.GET.get("page"))
+    add_actions(page.object_list)
+    context = {"page": page, "q": words, "chosen": chosen, "statuses": [("", "All"), *Status.choices]}
+    return render(request, "office/bookings.html", context)
 
 
 @office_page("bookings.view_booking")
@@ -123,7 +237,11 @@ def status(request, pk, status):
         if not question or not can_change(item, status):
             return redirect("office_booking", pk=pk)
         return render(request, "office/ask.html", {"booking": item, "question": question})
-    changed = change_status(pk, status)
+    try:
+        changed = change_status(pk, status)
+    except BookingProblem as problem:
+        messages.error(request, f"{item.number} was not confirmed. {problem.message}")
+        return redirect("office_booking", pk=pk)
     if changed:
         messages.success(request, f"{changed.number}: {changed.get_status_display()}.")
         tell_about_email(request, changed)
@@ -135,7 +253,10 @@ def status(request, pk, status):
 
 @office_page("bookings.add_booking")
 def add(request):
-    form = StaffBookingForm(request.POST or None)
+    # The week page links here with a day and an arrival window
+    slot = request.GET.get("slot", "")
+    initial = {"date": typed_day(request.GET.get("date", "")), "slot": slot if slot.isdecimal() else None}
+    form = StaffBookingForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         try:
             item = create_booking(form.cleaned_data, by_staff=True)
@@ -153,27 +274,4 @@ def add(request):
 def charts(request):
     if not request.user.is_superuser:
         raise PermissionDenied  # Income is for the owner only.
-    data = chart_data()
-    info = [
-        ("bookings", "Bookings received per month", "All requests, by the day they came in."),
-        ("income", "Income per month", "Done jobs only, by the day of the job."),
-        ("customers", "New and returning customers per month", "A customer counts as new in their first month."),
-        ("services", "Popular services", "Last 12 months, without declined and cancelled bookings."),
-        ("suburbs", "Top suburbs", "Last 12 months, without declined and cancelled bookings."),
-    ]
-    items = []
-    for key, title, note in info:
-        series = data[key]["series"]
-        rows = zip(data[key]["labels"], zip(*(line["values"] for line in series)))
-        items.append(
-            {
-                "key": key,
-                "title": title,
-                "note": note,
-                "names": [line["name"] for line in series],
-                "rows": list(rows),
-                "has_data": any(any(line["values"]) for line in series),
-                "money": key == "income",
-            }
-        )
-    return render(request, "office/charts.html", {"charts": items, "chart_data": data})
+    return redirect("admin:index")  # The charts are on the dashboard now.

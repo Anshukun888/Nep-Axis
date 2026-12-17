@@ -28,7 +28,7 @@ from .phones import normalise_phone, validate_phone
 def make_booking(**changes):
     values = {
         "service": Service.objects.get(slug="house-cleaning"),
-        "suburb": "Richmond",
+        "suburb": "Newtown",
         "date": date(2030, 1, 15),
         "slot": TimeSlot.objects.first(),
     }
@@ -54,10 +54,10 @@ class PhoneTests(SimpleTestCase):
             with self.subTest(text=text):
                 self.assertEqual(normalise_phone(text), "+61400000000")
 
-    def test_melbourne_landline(self):
-        for text in ["(03) 5550 0142", "+61 3 5550 0142", "5550 0142"]:
+    def test_sydney_landline(self):
+        for text in ["(02) 5550 0142", "+61 2 5550 0142", "5550 0142"]:
             with self.subTest(text=text):
-                self.assertEqual(normalise_phone(text), "+61355500142")
+                self.assertEqual(normalise_phone(text), "+61255500142")
 
     def test_overseas_number_keeps_its_country(self):
         self.assertEqual(normalise_phone("+64 21 000 0000"), "+64210000000")
@@ -110,7 +110,7 @@ class SampleDataTests(TestCase):
 
     def test_settings(self):
         settings_row = BusinessSettings.objects.get()
-        self.assertEqual(settings_row.teams, 2)
+        self.assertEqual(settings_row.teams, 1)
         self.assertFalse(settings_row.auto_confirm)
         self.assertEqual(settings_row.whatsapp_url("Hi"), "https://wa.me/61411596701?text=Hi")
         self.assertEqual(settings_row.call_url(), "tel:+61411596701")
@@ -233,7 +233,7 @@ class AdminTests(TestCase):
                 "bathrooms": 1,
                 "date": "2030-01-15",
                 "slot": TimeSlot.objects.first().pk,
-                "suburb": "Richmond",
+                "suburb": "Newtown",
                 "total": "230",
                 "bookingextra_set-TOTAL_FORMS": 1,
                 "bookingextra_set-INITIAL_FORMS": 0,

@@ -6,6 +6,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
+from office.admin_site import OfficeModelAdmin
+
 from .availability import FULL, OPEN, TOO_LATE, Calendar
 from .emails import KIND_FOR_STATUS, address_for, is_outdated, queue_status_email, send_emails
 from .models import (
@@ -22,15 +24,11 @@ from .models import (
     TimeSlot,
 )
 from .pricing import office_price, work_out_price
-from .services import change_status
-
-admin.site.site_header = "Nep-Axis office"
-admin.site.site_title = "Nep-Axis office"
-admin.site.index_title = "Bookings and settings"
+from .services import ALREADY_BOOKED, BookingProblem, change_status
 
 
 @admin.register(Service)
-class ServiceAdmin(admin.ModelAdmin):
+class ServiceAdmin(OfficeModelAdmin):
     list_display = [
         "name",
         "base_price",
@@ -55,7 +53,7 @@ class ServiceAdmin(admin.ModelAdmin):
 
 
 @admin.register(Extra)
-class ExtraAdmin(admin.ModelAdmin):
+class ExtraAdmin(OfficeModelAdmin):
     list_display = ["name", "price", "per_bedroom", "active"]
     list_editable = ["price", "active"]
     list_filter = ["active"]
@@ -63,7 +61,7 @@ class ExtraAdmin(admin.ModelAdmin):
 
 
 @admin.register(Frequency)
-class FrequencyAdmin(admin.ModelAdmin):
+class FrequencyAdmin(OfficeModelAdmin):
     list_display = ["name", "discount_percent", "active"]
     list_editable = ["discount_percent", "active"]
     list_filter = ["active"]
@@ -71,7 +69,7 @@ class FrequencyAdmin(admin.ModelAdmin):
 
 
 @admin.register(Suburb)
-class SuburbAdmin(admin.ModelAdmin):
+class SuburbAdmin(OfficeModelAdmin):
     list_display = ["name", "active"]
     list_editable = ["active"]
     list_filter = ["active"]
@@ -87,21 +85,21 @@ class SuburbAdmin(admin.ModelAdmin):
 
 
 @admin.register(TimeSlot)
-class TimeSlotAdmin(admin.ModelAdmin):
+class TimeSlotAdmin(OfficeModelAdmin):
     list_display = ["__str__", "start_time", "end_time", "active"]
     list_editable = ["active"]
     list_filter = ["active"]
 
 
 @admin.register(DayOff)
-class DayOffAdmin(admin.ModelAdmin):
+class DayOffAdmin(OfficeModelAdmin):
     list_display = ["date", "reason"]
     list_filter = ["date"]
     search_fields = ["reason"]
 
 
 @admin.register(BusinessSettings)
-class BusinessSettingsAdmin(admin.ModelAdmin):
+class BusinessSettingsAdmin(OfficeModelAdmin):
     fieldsets = [
         ("Bookings", {"fields": ["teams", "auto_confirm", "booking_days_ahead"]}),
         ("Contact details", {"fields": ["phone", "whatsapp_number", "email", "instagram", "hours"]}),
@@ -122,7 +120,7 @@ class BusinessSettingsAdmin(admin.ModelAdmin):
 
 
 @admin.register(Customer)
-class CustomerAdmin(admin.ModelAdmin):
+class CustomerAdmin(OfficeModelAdmin):
     list_display = ["name", "phone", "email", "booking_count"]
     search_fields = ["name", "phone", "phone_normalised", "email"]
     readonly_fields = ["phone_normalised"]
@@ -145,7 +143,7 @@ class BookingAdminForm(forms.ModelForm):
 
     PLACE_FIELDS = {"service", "date", "slot"}
     PROBLEMS = {
-        FULL: "All teams are busy at this time, or the window is switched off.",
+        FULL: "This time is already booked, or the window is switched off.",
         TOO_LATE: "This job needs more windows than are left in the day. Choose an earlier start.",
     }
 
@@ -157,12 +155,17 @@ class BookingAdminForm(forms.ModelForm):
             return data
         if not (service and day and slot and status) or status in Booking.FREES_PLACE:
             return data
-        held_before = self.instance.pk and self.initial.get("status") not in Booking.FREES_PLACE
-        if held_before and not self.PLACE_FIELDS & set(self.changed_data):
+        before = self.initial.get("status") if self.instance.pk else None
+        moved = before in [None, *Booking.FREES_PLACE] or bool(self.PLACE_FIELDS & set(self.changed_data))
+        takes_place = status in Booking.HOLDS_PLACE and before not in Booking.HOLDS_PLACE
+        if not moved and not takes_place:
             return data
         BusinessSettings.lock()
         calendar = Calendar(day, day, ignore_booking=self.instance.pk)
-        if day in calendar.days_off:
+        if not moved:
+            if calendar.is_booked(day, slot):
+                self.add_error("status", ALREADY_BOOKED)
+        elif day in calendar.days_off:
             self.add_error("date", "This is a day off. Remove it from Days off first if you want to work.")
         elif (state := calendar.status(day, slot, service)) != OPEN:
             self.add_error("slot", self.PROBLEMS[state])
@@ -170,9 +173,9 @@ class BookingAdminForm(forms.ModelForm):
 
 
 @admin.register(Booking)
-class BookingAdmin(admin.ModelAdmin):
+class BookingAdmin(OfficeModelAdmin):
     form = BookingAdminForm
-    list_display = ["number", "customer", "customer_type", "service", "suburb", "date", "slot", "total", "status"]
+    list_display = ["number", "status_label", "date", "slot", "customer", "service", "suburb", "total", "customer_type"]
     list_filter = ["status", "service", "date"]
     list_select_related = ["customer", "service", "slot"]
     date_hierarchy = "date"
@@ -185,11 +188,11 @@ class BookingAdmin(admin.ModelAdmin):
         "suburb",
     ]
     autocomplete_fields = ["customer"]
-    readonly_fields = ["number", "customer_type", "customer_says", "price_lines", "email_lines", "created_at", "updated_at"]
+    readonly_fields = ["number", "customer_type", "customer_says", "accepted_terms", "price_lines", "email_lines", "created_at", "updated_at"]
     inlines = [BookingExtraInline]
     actions = ["confirm_bookings", "decline_bookings"]
     fieldsets = [
-        (None, {"fields": ["number", "status", "customer", "customer_type", "customer_says", "contact_email"]}),
+        (None, {"fields": ["number", "status", "customer", "customer_type", "customer_says", "accepted_terms", "contact_email"]}),
         ("Job", {"fields": ["service", "bedrooms", "bathrooms", "frequency"]}),
         ("When and where", {"fields": ["date", "slot", "suburb", "street_address"]}),
         ("Price", {"fields": ["price_lines", "total"]}),
@@ -198,6 +201,10 @@ class BookingAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).with_returning()
+
+    @admin.display(description="status", ordering="status")
+    def status_label(self, booking):
+        return format_html('<span class="tag {}">{}</span>', booking.status, booking.get_status_display())
 
     @admin.display(description="customer type")
     def customer_type(self, booking):
@@ -268,7 +275,13 @@ class BookingAdmin(admin.ModelAdmin):
     def _answer(self, request, queryset, status):
         """Answer the New bookings only, so a finished or cancelled job is never reopened by mistake."""
         selected = queryset.count()
-        answered = [change_status(pk, status) for pk in queryset.values_list("pk", flat=True)]
+        answered = []
+        for booking in queryset:
+            try:
+                answered.append(change_status(booking.pk, status))
+            except BookingProblem:
+                self.message_user(request, f"{booking.number} was not confirmed: {ALREADY_BOOKED}", messages.ERROR)
+                selected -= 1
         waiting = [booking for booking in answered if booking]
         for booking in waiting:
             self.log_change(request, booking, f"Status changed to {status.label}.")
@@ -283,7 +296,7 @@ class BookingAdmin(admin.ModelAdmin):
 
 
 @admin.register(EmailLog)
-class EmailLogAdmin(admin.ModelAdmin):
+class EmailLogAdmin(OfficeModelAdmin):
     list_display = ["kind", "booking", "recipient", "status", "created_at", "sent_at"]
     list_filter = ["status", "kind"]
     list_select_related = ["booking"]

@@ -1,0 +1,3 @@
+{# What to check before confirming a new booking #}
+{% load office %}{% if booking.overlap %}<p class="clash">{% icon "warning" %}<span>Another job may still be running at this time, because one of them takes longer. Check the <a href="{% url 'office_week' %}?day={{ booking.date|date:"Y-m-d" }}">week</a> before you confirm.</span></p>{% endif %}
+{% if booking.others %}<p class="clash">{% icon "people" %}{{ booking.others }} more request{{ booking.others|pluralize }} for this time. You can confirm only as many as you have teams.</p>{% endif %}

@@ -1,10 +1,15 @@
 {% extends "office/base.html" %}
 {% load static %}
 {% block title %}Add a booking, Nep-Axis office{% endblock %}
-{% block office %}<h1>Add a booking</h1>
-<form method="post" id="add" class="stack" data-availability="{% url 'availability' %}">{% csrf_token %}
+{% block office %}<div class="top"><div><h1>Add a booking</h1><p>For customers who call or send a message.</p></div></div>
+<form method="post" id="add" data-availability="{% url 'availability' %}" data-suburbs="{% url 'suburb_list' %}">{% csrf_token %}
 {% if form.errors %}<p class="err" role="alert">Please check the answers marked below.</p>{% endif %}
-<div class="pairs">{% for field in form %}{% if field.name == "extras" %}<fieldset><legend>Extras</legend><div class="opts">{% for option in field %}<label>{{ option.tag }}<i>{{ option.choice_label }}</i></label>{% endfor %}</div>{% if field.errors %}<span class="err">{{ field.errors|join:" " }}</span>{% endif %}</fieldset>{% elif field.name == "confirmed" %}<label class="tick">{{ field }}{{ field.label }}</label>{% else %}{% include "office/field.html" %}{% endif %}{% if field.name == "slot" %}<p id="full" role="status"></p>{% endif %}{% endfor %}</div>
+<section class="card"><h2>1. Customer</h2><div class="pairs">{% include "office/field.html" with field=form.name %}{% include "office/field.html" with field=form.phone %}{% include "office/field.html" with field=form.email %}{% include "office/field.html" with field=form.suburb %}{% include "office/field.html" with field=form.street_address wide=True %}</div></section>
+<section class="card"><h2>2. Clean</h2><div class="pairs">{% include "office/field.html" with field=form.service %}{% include "office/field.html" with field=form.frequency %}{% include "office/field.html" with field=form.bedrooms %}{% include "office/field.html" with field=form.bathrooms %}
+<fieldset class="wide"><legend>Extras</legend><div class="opts">{% for option in form.extras %}<label>{{ option.tag }}<i>{{ option.choice_label }}</i></label>{% endfor %}</div>{% if form.extras.errors %}<span class="err">{{ form.extras.errors|join:" " }}</span>{% endif %}</fieldset></div></section>
+<section class="card"><h2>3. Day and time</h2><div class="pairs">{% include "office/field.html" with field=form.date %}{% include "office/field.html" with field=form.slot wide=True %}<p id="full" class="wide" role="status"></p></div></section>
+<section class="card"><h2>4. Price and notes</h2><div class="pairs">{% include "office/field.html" with field=form.total %}{% include "office/field.html" with field=form.staff_notes wide=True %}<label class="tick wide">{{ form.confirmed }}{{ form.confirmed.label }}</label></div></section>
 <button class="btn">Save booking</button></form>{% endblock %}
 {% block scripts %}<script src="{% static 'js/slots.js' %}"></script>
+<script src="{% static 'js/suburb-pick.js' %}"></script>
 <script src="{% static 'js/office-add.js' %}"></script>{% endblock %}

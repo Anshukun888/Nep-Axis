@@ -62,7 +62,7 @@ class PageTests(TestCase):
 
     def test_contact_page_shows_no_address_or_map(self):
         page = self.client.get(reverse("contact"))
-        self.assertContains(page, "Servicing Melbourne")
+        self.assertContains(page, "Servicing Sydney")
         for word in ["<iframe", "maps.google", "street address"]:
             self.assertNotContains(page, word)
 
@@ -114,7 +114,7 @@ class PriceGuideTests(TestCase):
         home = self.client.get(reverse("home"))
         self.assertContains(home, "<small>From</small>$120")
         self.assertContains(home, "<td>$170</td>")
-        for url in [reverse("services"), reverse("suburb", args=["richmond"])]:
+        for url in [reverse("services"), reverse("suburb", args=["newtown"])]:
             self.assertContains(self.client.get(url), "<em>From $120</em>")
 
     def test_lowest_price_can_really_be_booked(self):
@@ -215,20 +215,20 @@ class ServiceMapTests(TestCase):
     def test_every_suburb_has_a_dot(self):
         page = self.client.get(reverse("about"))
         self.assertContains(page, ' data-name="', count=Suburb.objects.with_page().count())
-        self.assertContains(page, 'data-name="Richmond" data-url="/suburbs/richmond/"')
+        self.assertContains(page, 'data-name="Newtown" data-url="/suburbs/newtown/"')
 
     def test_hidden_suburbs_and_places_outside_the_drawing_have_no_dot(self):
-        Suburb.objects.filter(slug="richmond").update(active=False)
-        Suburb.objects.filter(slug="carlton").update(latitude="-33.8688", longitude="151.2093")
-        Suburb.objects.filter(slug="preston").update(longitude=None)
+        Suburb.objects.filter(slug="newtown").update(active=False)
+        Suburb.objects.filter(slug="marrickville").update(latitude="-37.8136", longitude="144.9631")
+        Suburb.objects.filter(slug="ryde").update(longitude=None)
         page = self.client.get(reverse("about"))
-        for name in ["Richmond", "Carlton", "Preston"]:
+        for name in ["Newtown", "Marrickville", "Ryde"]:
             self.assertNotContains(page, f'data-name="{name}"')
 
     def test_map_zooms_to_the_suburbs_of_today(self):
         self.assertEqual(view_box([{"x": 0, "y": 0}, {"x": 300, "y": 200}]), "-26 -26 352 252")
         before = self.client.get(reverse("about")).context["service_map"]()["view_box"]
-        Suburb.objects.filter(slug="werribee").update(active=False)
+        Suburb.objects.filter(slug="blacktown").update(active=False)
         self.assertNotEqual(self.client.get(reverse("about")).context["service_map"]()["view_box"], before)
 
     def test_no_map_without_places(self):
@@ -251,14 +251,14 @@ class SuburbTests(TestCase):
         for suburb in Suburb.objects.all():
             for other in suburb.nearby.all():
                 self.assertIn(suburb, other.nearby.all(), f"{other} does not link back to {suburb}")
-        page = self.client.get(reverse("suburb", args=["port-melbourne"]))
-        self.assertContains(page, reverse("suburb", args=["docklands"]))
+        page = self.client.get(reverse("suburb", args=["hurstville"]))
+        self.assertContains(page, reverse("suburb", args=["rockdale"]))
 
     def test_switched_off_suburb_disappears(self):
-        suburb = Suburb.objects.get(slug="richmond")
+        suburb = Suburb.objects.get(slug="newtown")
         Suburb.objects.filter(pk=suburb.pk).update(active=False)
         self.assertEqual(self.client.get(suburb.get_absolute_url()).status_code, 404)
-        for url in [reverse("suburbs"), reverse("home"), reverse("suburb", args=["hawthorn"])]:
+        for url in [reverse("suburbs"), reverse("home"), reverse("suburb", args=["surry-hills"])]:
             self.assertNotContains(self.client.get(url), suburb.get_absolute_url())
 
     def test_suburb_without_text_is_listed_but_has_no_page(self):
@@ -271,9 +271,9 @@ class SuburbTests(TestCase):
 
 class FormLinkTests(TestCase):
     def test_links_fill_in_the_service_and_suburb(self):
-        form = self.client.get("/?service=house-cleaning&suburb=st-kilda").context["form"]
+        form = self.client.get("/?service=house-cleaning&suburb=surry-hills").context["form"]
         self.assertEqual(form["service"].value(), "house-cleaning")
-        self.assertEqual(form["suburb"].value(), "St Kilda")
+        self.assertEqual(form["suburb"].value(), "Surry Hills")
 
     def test_wrong_links_are_ignored(self):
         for query in ["service=commercial-cleaning&suburb=nowhere", "service=%00<script>&suburb=<script>"]:
@@ -452,3 +452,15 @@ class ErrorPageTests(TestCase):
         with self.assertNumQueries(0):
             page = render_to_string("500.html")
         self.assertIn("Something went wrong", page)
+
+
+class CityTests(TestCase):
+    def test_no_page_names_the_wrong_city(self):
+        names = ["home", "services", "prices", "suburbs", "about", "contact", "questions", "terms", "privacy"]
+        urls = [reverse(name) for name in names] + [suburb.get_absolute_url() for suburb in Suburb.objects.all()]
+        for url in urls:
+            page = self.client.get(url)
+            self.assertContains(page, "Sydney")
+            for wrong in ["Melbourne", "Victoria", "VCAT"]:
+                with self.subTest(url=url, wrong=wrong):
+                    self.assertNotContains(page, wrong)

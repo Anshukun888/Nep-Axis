@@ -1,19 +1,22 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
+from io import BytesIO
 from unittest.mock import patch
 
+from django.contrib import admin
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
+from openpyxl import load_workbook
 
 from bookings.models import Booking, Customer, DayOff, Extra
 from bookings.test_booking import HOUSE, LEASE, BookingTestCase
 from bookings.test_emails import BROKEN
 
-from .stats import chart_data
+from .stats import chart_data, dashboard
 
 Status = Booking.Status
 
@@ -40,7 +43,7 @@ class OfficeTestCase(BookingTestCase):
         booking = Booking.objects.create(
             customer=customer,
             service=self.service(slug),
-            suburb="Richmond",
+            suburb="Newtown",
             date=day or self.day,
             slot=self.slots[slot],
             status=status,
@@ -63,7 +66,6 @@ class AccessTests(OfficeTestCase):
         return [
             reverse("office_home"),
             reverse("office_add"),
-            reverse("office_charts"),
             reverse("office_booking", args=[pk]),
             reverse("office_status", args=[pk, "declined"]),
         ]
@@ -86,9 +88,29 @@ class AccessTests(OfficeTestCase):
     def test_income_and_charts_are_for_the_owner_only(self):
         self.client.force_login(self.staff)
         self.assertEqual(self.client.get(reverse("office_charts")).status_code, 403)
-        self.assertNotContains(self.client.get(reverse("office_home")), reverse("office_charts"))
+        self.assertEqual(self.client.get(reverse("admin:export")).status_code, 403)
+        page = self.client.get(reverse("admin:index"))
+        self.assertNotIn("dashboard", page.context)
+        self.assertNotContains(page, "Income")
+        self.assertNotContains(self.client.get(reverse("office_home")), "Income")
         self.client.force_login(self.owner)
-        self.assertEqual(self.client.get(reverse("office_charts")).status_code, 200)
+        self.assertRedirects(self.client.get(reverse("office_charts")), reverse("admin:index"))
+        self.assertContains(self.client.get(reverse("admin:index")), "Income")
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("admin:export")).status_code, 302)
+
+    def test_each_login_page_has_a_button_to_the_other(self):
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("office_login")), f'href="{reverse("admin:login")}"')
+        page = self.client.get(reverse("admin:login"))
+        self.assertContains(page, "Admin login")
+        self.assertContains(page, f'href="{reverse("office_login")}"')
+        response = self.client.post(reverse("admin:login"), {"username": "owner", "password": "test-only", "next": page.context["next"]})
+        self.assertRedirects(response, reverse("admin:index"))
+        # The button in the menu logs out first
+        response = self.client.post(reverse("office_logout"), {"next": reverse("office_login")})
+        self.assertRedirects(response, reverse("office_login"))
+        self.assertEqual(self.client.get(reverse("office_home")).status_code, 302)
 
     def test_staff_without_permission_cannot_look_or_change(self):
         booking = self.make()
@@ -226,7 +248,7 @@ class PhoneBookingTests(OfficeTestCase):
             "extras": [Extra.objects.get(name="Oven").pk],
             "date": self.day.isoformat(),
             "slot": self.slots[0].pk,
-            "suburb": "Richmond",
+            "suburb": "Newtown",
             "street_address": "1 Example St",
             "total": "",
             "staff_notes": "Called on Monday",
@@ -260,7 +282,7 @@ class PhoneBookingTests(OfficeTestCase):
     def test_same_slot_rules_as_the_website(self):
         self.change_settings(teams=1)
         self.make(Status.CONFIRMED)
-        self.assertContains(self.add(), "has just been taken")
+        self.assertContains(self.add(), "This time is already booked")
         self.assertContains(self.add(service=LEASE, slot=self.slots[2].pk), "Please choose an earlier start")
         self.assertContains(self.add(date=self.today.isoformat()), "from tomorrow onwards")
         DayOff.objects.create(date=self.day)
@@ -282,9 +304,10 @@ class ChartTests(OfficeTestCase):
         return data[key]["series"][number]["values"]
 
     def test_charts_without_data_show_a_friendly_message(self):
-        page = self.client.get(reverse("office_charts"))
-        self.assertContains(page, "No income yet")
-        self.assertContains(page, "Nothing to show yet", count=4)
+        for period in ["", "30", "all", "nonsense"]:
+            page = self.client.get(reverse("admin:index"), {"period": period})
+            self.assertContains(page, "No income yet")
+            self.assertContains(page, "Nothing to show for this time", count=7)
 
     def test_numbers(self):
         now = timezone.now()
@@ -306,4 +329,198 @@ class ChartTests(OfficeTestCase):
         self.assertEqual(data["services"]["labels"], ["House cleaning", "End of lease cleaning"])
         self.assertEqual(self.series(data, "services"), [3, 1])
         self.assertEqual(self.series(data, "suburbs"), [4])
-        self.assertContains(self.client.get(reverse("office_charts")), "$250")
+        self.assertEqual(self.series(data, "statuses"), [1, 1, 0, 1, 2])
+        self.assertEqual(sum(self.series(data, "weekdays")), 4)
+        self.assertEqual(self.series(chart_data(everything=True), "services"), [4, 1])
+        self.assertContains(self.client.get(reverse("admin:index")), "$250")
+
+    def test_main_numbers_for_the_chosen_time(self):
+        now = timezone.now()
+        before, long_ago = now - timedelta(days=40), now - timedelta(days=500)
+        self.make(Status.DONE, self.today, total=250)
+        self.make(Status.DECLINED, self.today, phone="0400 111 111", slug=LEASE)
+        self.make(Status.NEW, phone="0400 333 333")
+        self.make(Status.CONFIRMED, total=90)
+        self.make(Status.DONE, before.date(), phone="0400 222 222", total=100, created=before)
+        self.make(Status.DONE, long_ago.date(), phone="0400 222 222", total=999, created=long_ago)
+
+        def tiles(period):
+            return {tile["name"]: tile for tile in dashboard(period)["tiles"]}
+
+        found = tiles("30")
+        values = {name: tile["value"] for name, tile in found.items()}
+        self.assertEqual((values["Income"], values["Bookings received"], values["Jobs done"]), (250, 4, 1))
+        self.assertEqual((values["New customers"], values["Accepted"]), (3, 67))
+        self.assertEqual((values["Waiting for your answer"], found["Confirmed jobs ahead"]["worth"]), (1, 90))
+        self.assertEqual((found["Income"]["change"], found["Bookings received"]["change"]), (150, 3))
+        self.assertEqual(tiles("90")["Income"]["value"], 350)
+        self.assertEqual(tiles("all")["Income"]["value"], 1349)
+        self.assertNotIn("change", tiles("all")["Income"])
+
+
+class AlreadyBookedTests(OfficeTestCase):
+    """Two customers asked for the same time. Only one of them can be confirmed."""
+
+    def setUp(self):
+        super().setUp()
+        self.change_settings(teams=1)
+        self.first = self.make(Status.CONFIRMED)
+        self.second = self.make(Status.NEW, phone="0400 111 111")
+
+    def test_a_second_booking_cannot_be_confirmed(self):
+        response = self.change(self.second, "confirmed")
+        self.assertContains(response, "already booked by a confirmed job")
+        self.assertEqual(self.second.status, Status.NEW)
+        self.assertEqual(mail.outbox, [])
+
+    def test_staff_see_the_warning_and_no_confirm_button(self):
+        for url in [reverse("office_home"), reverse("office_booking", args=[self.second.pk])]:
+            page = self.client.get(url)
+            self.assertContains(page, "This time is already booked")
+            self.assertNotContains(page, reverse("office_status", args=[self.second.pk, "confirmed"]))
+            self.assertContains(page, reverse("office_status", args=[self.second.pk, "declined"]))
+
+    def test_it_can_be_confirmed_when_the_first_one_is_cancelled_or_a_team_is_added(self):
+        self.change_settings(teams=2)
+        self.assertNotContains(self.client.get(reverse("office_home")), "This time is already booked")
+        self.change_settings(teams=1)
+        self.change(self.first, "cancelled")
+        self.change(self.second, "confirmed")
+        self.assertEqual(self.second.status, Status.CONFIRMED)
+
+    def test_a_long_job_that_may_overlap_gives_a_warning_only(self):
+        long_job = self.make(Status.NEW, slug=LEASE, day=self.day + timedelta(days=1))
+        self.assertNotContains(self.client.get(reverse("office_home")), "may still be running")
+        self.make(Status.CONFIRMED, slot=1, day=self.day + timedelta(days=1))
+        self.assertContains(self.client.get(reverse("office_home")), "may still be running", count=1)
+        self.change(long_job, "confirmed")
+        self.assertEqual(long_job.status, Status.CONFIRMED)
+
+    def test_two_requests_for_one_time(self):
+        day = self.day + timedelta(days=1)
+        one, two = self.make(day=day), self.make(day=day, phone="0400 222 222")
+        self.assertContains(self.client.get(reverse("office_home")), "1 more request for this time", count=2)
+        self.change(one, "confirmed")
+        self.change(two, "confirmed")
+        self.assertEqual((one.status, two.status), (Status.CONFIRMED, Status.NEW))
+
+    def test_the_admin_refuses_it_too(self):
+        data = {"action": "confirm_bookings", "_selected_action": [self.second.pk]}
+        page = self.client.post(reverse("admin:bookings_booking_changelist"), data, follow=True)
+        self.assertContains(page, "was not confirmed")
+        self.second.refresh_from_db()
+        self.assertEqual(self.second.status, Status.NEW)
+
+
+class WeekAndSearchTests(OfficeTestCase):
+    def test_week_shows_jobs_free_times_and_days_off(self):
+        self.change_settings(teams=1)
+        booking = self.make(Status.CONFIRMED, slug=LEASE)
+        DayOff.objects.create(date=self.day + timedelta(days=7))
+        page = self.client.get(reverse("office_week"), {"day": self.day.isoformat()})
+        day = next(day for day in page.context["days"] if day["date"] == self.day)
+        self.assertEqual([[job["goes_on"] for job in w["jobs"]] for w in day["windows"]], [[False], [True], []])
+        self.assertEqual([w["can_add"] for w in day["windows"]], [False, True, True])
+        self.assertContains(page, reverse("office_booking", args=[booking.pk]))
+        self.assertContains(page, f"?date={self.day.isoformat()}&amp;slot={self.slots[2].pk}")
+        later = self.client.get(reverse("office_week"), {"day": (self.day + timedelta(days=7)).isoformat()})
+        self.assertContains(later, "Day off")
+
+    def test_week_survives_a_wrong_day(self):
+        for day in ["", "nonsense", "2030-02-31", "0001-01-01", "9999-12-31"]:
+            with self.subTest(day=day):
+                page = self.client.get(reverse("office_week"), {"day": day})
+                self.assertTrue(page.context["this_week"])
+
+    def test_week_link_fills_in_the_form(self):
+        url = reverse("office_add")
+        form = self.client.get(url, {"date": self.day.isoformat(), "slot": self.slots[1].pk}).context["form"]
+        self.assertEqual((form["date"].value(), form["slot"].value()), (self.day, str(self.slots[1].pk)))
+        self.assertEqual(self.client.get(url, {"date": "nonsense", "slot": "x"}).status_code, 200)
+
+    def test_search_and_filter(self):
+        first = self.make(Status.CONFIRMED, phone="0400 123 456")
+        second = self.make(Status.NEW, phone="0400 777 888", slot=1)
+
+        def found(**query):
+            return set(self.client.get(reverse("office_bookings"), query).context["page"].object_list)
+
+        self.assertEqual(found(), {first, second})
+        self.assertEqual(found(status="new"), {second})
+        for words in [first.number, "person 456", "0400 123 456", "+61 400 123", "123456"]:
+            with self.subTest(words=words):
+                self.assertEqual(found(q=words), {first})
+        self.assertEqual(found(q="newtown", status="confirmed"), {first})
+        self.assertEqual(found(q="nobody"), set())
+
+    def test_pages_need_a_login(self):
+        self.client.logout()
+        for name in ["office_week", "office_bookings"]:
+            self.assertIn(reverse("office_login"), self.client.get(reverse(name)).url)
+
+
+class SettingsPageTests(OfficeTestCase):
+    def test_every_admin_page_has_a_card(self):
+        page = self.client.get(reverse("admin:index"))
+        for model in admin.site._registry:
+            if model is not Group:  # Only for developers
+                url = reverse(f"admin:{model._meta.app_label}_{model._meta.model_name}_changelist")
+                with self.subTest(model=model):
+                    self.assertContains(page, f'<li><a href="{url}">')
+
+    def test_staff_see_only_their_own_cards(self):
+        self.client.force_login(self.staff)
+        page = self.client.get(reverse("admin:index"))
+        self.assertContains(page, "All bookings")
+        for name in ["Business settings", "Main services", "Logins", "Dashboard"]:
+            self.assertNotContains(page, name)
+
+
+class ExportTests(OfficeTestCase):
+    def test_every_table_is_in_the_excel_file(self):
+        booking = self.make(Status.CONFIRMED, total=Decimal("135.50"))
+        booking.extras.add(Extra.objects.get(name="Oven"))
+        Customer.objects.update(name='=HYPERLINK("http://evil.example")\x07')
+        response = self.client.get(reverse("admin:export"))
+        self.assertIn(f"nep-axis-{self.today}.xlsx", response["Content-Disposition"])
+        self.assertIn("no-store", response["Cache-Control"])
+        book = load_workbook(BytesIO(response.content))
+        for name in ["Bookings", "Customers", "Services", "Suburbs", "Emails", "Questions", "Types of cleaning"]:
+            self.assertIn(name, book.sheetnames)
+        names, row = book["Bookings"].iter_rows()
+        cells = dict(zip([cell.value for cell in names], row))
+        self.assertEqual(cells["Number"].value, booking.number)
+        self.assertEqual(cells["Status"].value, "Confirmed")
+        self.assertEqual(cells["Total"].value, 135.5)
+        self.assertEqual(cells["Extras"].value, "Oven")
+        self.assertEqual(cells["Date"].value, datetime(self.day.year, self.day.month, self.day.day))
+        # Text typed by a visitor is never a formula
+        self.assertEqual((cells["Customer"].value, cells["Customer"].data_type), ('=HYPERLINK("http://evil.example")', "s"))
+        self.assertNotIn(str(booking.token).encode(), response.content)
+        self.assertNotIn("Token", cells)
+        self.assertFalse([name for name in book.sheetnames if "ser" in name and name != "Services"])  # No logins
+
+
+class EditAndDeleteTests(OfficeTestCase):
+    def test_lists_have_edit_and_delete_buttons_for_those_who_may(self):
+        booking = self.make()
+        change, delete = (reverse(f"admin:bookings_booking_{name}", args=[booking.pk]) for name in ["change", "delete"])
+        for url in [reverse("admin:bookings_booking_changelist"), reverse("admin:index")]:
+            page = self.client.get(url)
+            self.assertContains(page, f'href="{change}" aria-label="Edit')
+            self.assertContains(page, f'href="{delete}" aria-label="Delete')
+        self.client.force_login(self.staff)
+        page = self.client.get(reverse("admin:bookings_booking_changelist"))
+        self.assertContains(page, f'href="{change}" aria-label="Edit')
+        self.assertNotContains(page, "row-btn delete")
+        self.assertEqual(self.client.post(delete, {"post": "yes"}).status_code, 403)
+        self.client.force_login(self.owner)
+        self.client.post(delete, {"post": "yes"})
+        self.assertFalse(Booking.objects.exists())
+
+    def test_every_list_opens(self):
+        self.make()
+        for model in admin.site._registry:
+            url = reverse(f"admin:{model._meta.app_label}_{model._meta.model_name}_changelist")
+            with self.subTest(model=model):
+                self.assertEqual(self.client.get(url, follow=True).status_code, 200)

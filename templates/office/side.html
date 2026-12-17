@@ -1,0 +1,11 @@
+{% load static office %}{# The menu of the staff pages and the admin. On phones the first links are a bar at the bottom. #}
+{% url 'office_home' as home_url %}{% url 'office_week' as week_url %}{% url 'office_bookings' as list_url %}{% url 'office_add' as add_url %}{% url 'admin:index' as more_url %}{% url 'admin:bookings_customer_changelist' as customers_url %}{% waiting_count as waiting %}
+<aside class="side"><a class="name" href="{{ home_url }}"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="15" fill="#fff"/><path fill="#0b2a4a" d="M14 50V15H23V50ZM41 49V27H50V49Z"/><path fill="#3573aa" d="M14 15H24L50 49H40Z"/></svg><span>Nep-Axis<small>Office</small></span></a>
+<nav aria-label="Office">{% if perms.bookings.view_booking %}<a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>{% icon "today" %}<span>Today</span>{% if waiting %}<b class="badge">{{ waiting }}<span class="sr"> waiting</span></b>{% endif %}</a>
+<a href="{{ week_url }}"{% if request.path == week_url %} aria-current="page"{% endif %}>{% icon "week" %}<span>Week</span></a>
+{% if perms.bookings.add_booking %}<a href="{{ add_url }}"{% if request.path == add_url %} aria-current="page"{% endif %}>{% icon "plus" %}<span>Add<i> booking</i></span></a>{% endif %}
+<a href="{{ list_url }}"{% if request.path == list_url %} aria-current="page"{% endif %}>{% icon "list" %}<span>Bookings</span></a>{% endif %}
+{% if perms.bookings.view_customer %}<a class="wide" href="{{ customers_url }}"{% if request.path == customers_url %} aria-current="page"{% endif %}>{% icon "people" %}<span>Customers</span></a>{% endif %}
+<a href="{{ more_url }}"{% if request.path == more_url %} aria-current="page"{% endif %}>{% if user.is_superuser %}{% icon "chart" %}<span>Dashboard</span>{% else %}{% icon "gear" %}<span>Settings</span>{% endif %}</a></nav>
+<div class="foot"><a href="{% url 'home' %}" target="_blank">{% icon "web" %}<span>See the website</span></a>
+{% include "office/switch.html" %}<form method="post" action="{% url 'office_logout' %}">{% csrf_token %}<button>{% icon "out" %}<span>Log out</span></button></form><p>Logged in as {{ user.get_username }}</p></div></aside>

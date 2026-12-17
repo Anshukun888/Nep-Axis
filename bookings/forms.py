@@ -1,8 +1,11 @@
+import uuid
+
 from django import forms
 
 from .availability import bookable_range, day_problem, next_open_day
 from .models import Booking, BusinessSettings, Frequency, Service, TimeSlot
 from .phones import validate_phone
+from .suburb_list import tidy_suburb
 
 MAX_BEDROOMS = 6
 MAX_BATHROOMS = 4
@@ -65,6 +68,12 @@ class BookingForm(forms.Form):
         empty_label=None,
         error_messages={"required": "Choose an arrival window.", "invalid_choice": "Choose an arrival window."},
     )
+    accept_terms = forms.BooleanField(
+        label="Terms and conditions",
+        error_messages={"required": "Tick this box to accept the terms and conditions."},
+    )
+    # Becomes the address of the customer's private page. Each time the form opens it gets a new one.
+    form_key = forms.UUIDField(required=False, initial=uuid.uuid4, widget=forms.HiddenInput)
     # A trap for spam programs. People cannot see it, so it must stay empty.
     website = forms.CharField(
         required=False, label="Leave this empty", widget=forms.TextInput({"autocomplete": "off", "tabindex": "-1"})
@@ -87,8 +96,11 @@ class BookingForm(forms.Form):
         self.initial["service"] = chosen.slug if chosen else None
         service = chosen or services.first()
         if service:
-            self.initial["date"] = next_open_day(service, self.settings_row) or first
+            self.initial["date"] = self.initial.get("date") or next_open_day(service, self.settings_row) or first
         self.initial["frequency"] = self.fields["frequency"].queryset.first()
+
+    def clean_suburb(self):
+        return tidy_suburb(self.cleaned_data["suburb"])
 
     def clean_date(self):
         day = self.cleaned_data["date"]

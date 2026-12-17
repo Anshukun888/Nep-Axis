@@ -1,0 +1,59 @@
+/* Suburb suggestions in the booking form and the office form */
+.suburb-box {
+  position: relative;
+}
+.suburb-options {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 290px;
+  margin: 6px 0 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  color-scheme: light;
+  box-shadow:
+    0 0 0 1px #0b2a4a26,
+    0 14px 34px #0b2a4a40;
+  list-style: none;
+}
+.suburb-options[hidden] {
+  display: none;
+}
+.suburb-options li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 17px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.suburb-options small {
+  flex: none;
+  font-size: 14px;
+}
+.suburb-options li:hover {
+  background: #0b2a4a14;
+}
+.suburb-options [aria-selected="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+.suburb-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

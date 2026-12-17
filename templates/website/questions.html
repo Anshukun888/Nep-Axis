@@ -1,6 +1,6 @@
 {% extends "page.html" %}
 {% block title %}Questions about booking a clean, Nep-Axis{% endblock %}
-{% block description %}Answers about prices, booking, moving a booking and regular cleaning with Nep-Axis in Melbourne.{% endblock %}
+{% block description %}Answers about prices, booking, moving a booking and regular cleaning with Nep-Axis in Sydney.{% endblock %}
 {% block heading %}Questions before you book{% endblock %}
 {% block page %}<section class="band"><div class="in narrow">{% for item in questions %}<details{% if forloop.first %} open{% endif %}><summary>{{ item.question }}</summary>{{ item.answer|linebreaks }}</details>{% endfor %}
 <p class="after">Did not find your answer? <a href="{% url 'contact' %}">Contact us</a>.</p></div></section>{% endblock %}

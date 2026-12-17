@@ -18,7 +18,7 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = [h for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h]
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "config.admin.OfficeAdminConfig",  # Django's admin with the owner's dashboard
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -78,7 +78,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "en-au"
-TIME_ZONE = "Australia/Melbourne"
+TIME_ZONE = "Australia/Sydney"
 USE_TZ = True
 
 # Emails go through Gmail once both lines are in .env. Until then they are printed in the terminal.

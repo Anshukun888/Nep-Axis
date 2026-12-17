@@ -126,7 +126,34 @@
   border-color: var(--sun);
 }
 #bf .agree {
+  display: grid;
+  gap: 8px;
   font-size: 15px;
+}
+#bf .agree label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 17px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+#bf .agree input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--sun);
+  color-scheme: light; /* A white box, easy to see on the dark section */
+}
+#bf .agree input:focus-visible {
+  outline: 3px solid #ff9d2e;
+  outline-offset: 3px;
+}
+#bf .agree input[aria-invalid="true"] {
+  box-shadow: 0 0 0 2px var(--error);
 }
 #bf .trap {
   position: absolute;
@@ -173,4 +200,47 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
+}
+/* The arrival windows as buttons. slots.js puts them after the label. */
+#bf .f:has(.times) label {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+}
+#bf .times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 8px;
+}
+#bf .times button {
+  display: grid;
+  place-content: center;
+  min-height: 58px;
+  padding: 6px;
+  border: 1px solid #ffffff8c;
+  border-radius: 12px;
+  background: #ffffff21;
+  color: #fff;
+  font:
+    600 15px/1.25 Onest,
+    sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+#bf .times button:hover {
+  border-color: #fff;
+}
+#bf .times [aria-pressed="true"] {
+  border-color: var(--sun);
+  background: var(--sun);
+  color: var(--ink);
+}
+#bf .times [aria-disabled="true"] {
+  border-style: dashed;
+  background: none;
+  cursor: not-allowed;
+}
+.times small {
+  font-size: 13px;
+  font-weight: 500;
 }

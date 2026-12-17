@@ -30,6 +30,8 @@ class StaffBookingForm(BookingForm):
     )
     confirmed = forms.BooleanField(label="Confirm this booking now", required=False, initial=True)
     customer_says = None  # Staff see the customer type themselves.
+    accept_terms = None  # Only the customer can accept the terms.
+    form_key = None
     website = None  # The spam trap is for the public form.
 
     field_order = [

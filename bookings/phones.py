@@ -23,7 +23,7 @@ def normalise_phone(value):
     if international or (digits.startswith("61") and len(digits) >= 11):
         digits = digits[2:]
     elif len(digits) == 8 and not digits.startswith("0"):
-        digits = "3" + digits  # A landline typed without its area code. Melbourne is 03.
+        digits = "2" + digits  # A landline typed without its area code. Sydney is 02.
     return "+61" + digits.removeprefix("0")
 
 

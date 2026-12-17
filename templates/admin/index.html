@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% load office static %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block bodyclass %}{{ block.super }} settings{% endblock %}
+{% block content_title %}{% if not dashboard %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
+{% block content %}{% if dashboard %}{% include "admin/dashboard.html" %}<h2 class="part" id="manage">Manage your data</h2>
+<p class="intro">Open a list to change or delete something. Use Add for something new.</p>
+{% else %}<p class="intro">Choose what you want to change. Daily jobs are on the <a href="{% url 'office_home' %}">Today page</a>.</p>{% endif %}
+{% settings_cards user as groups %}{% for group in groups %}<section><h2>{{ group.title }}</h2><ul class="cards">{% for card in group.cards %}<li><a href="{{ card.url }}">{% icon card.icon %}<span><b>{{ card.title }}{% if card.count is not None %} <i>{{ card.count }}</i>{% endif %}</b>{{ card.text }}</span></a>{% if card.add %}<a class="plus" href="{{ card.add }}" aria-label="Add to {{ card.title }}" title="Add">{% icon "plus" %}Add</a>{% endif %}</li>{% endfor %}</ul></section>{% endfor %}
+<section><h2>Your account</h2><ul class="cards"><li><a href="{% url 'admin:password_change' %}">{% icon "lock" %}<span><b>Change password</b>For your own login</span></a></li><li><a href="{% url 'home' %}">{% icon "web" %}<span><b>See the website</b>What customers see</span></a></li></ul>
+<div class="leaving">{% include "office/switch.html" %}<form method="post" action="{% url 'office_logout' %}">{% csrf_token %}<button class="leave">{% icon "out" %}Log out</button></form></div></section>{% endblock %}
+{% block sidebar %}{% endblock %}

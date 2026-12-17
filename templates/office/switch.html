@@ -1,0 +1,2 @@
+{# Logs out and opens the other login page #}
+{% load office %}<form method="post" action="{% url 'office_logout' %}">{% csrf_token %}<input type="hidden" name="next" value="{% if user.is_superuser %}{% url 'office_login' %}{% else %}{% url 'admin:login' %}{% endif %}"><button class="leave">{% icon "lock" %}<span>{% if user.is_superuser %}Staff login{% else %}Admin login{% endif %}</span></button></form>

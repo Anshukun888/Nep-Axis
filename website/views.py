@@ -3,14 +3,16 @@ from django.core.cache import cache
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
-from django.views.decorators.cache import never_cache
+from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.http import require_GET
 
 from bookings.availability import Calendar, day_problem, next_open_day, short_date
 from bookings.forms import MAX_BATHROOMS, MAX_BEDROOMS, BookingForm
+from bookings.legal import PRIVACY_DATE, TERMS_DATE
 from bookings.models import HOUSE_CLEANING_SLUG, Booking, BusinessSettings, Extra, Frequency, Service, Suburb
 from bookings.pricing import work_out_price
 from bookings.services import BookingProblem, create_booking
+from bookings.suburb_list import suggestions
 
 from .models import CleaningType, JobPhoto, Post, Promise, Question, Review
 
@@ -73,7 +75,7 @@ def show_home(request, form, status=200, quote=""):
 def home(request):
     """Links on other pages fill in the form.
 
-    /?service=house-cleaning&suburb=richmond for a booking, /?quote=gym-cleaning for a quote.
+    /?service=house-cleaning&suburb=newtown for a booking, /?quote=gym-cleaning for a quote.
     """
     suburb = Suburb.objects.filter(active=True, slug=request.GET.get("suburb", "")).first()
     initial = {"service": request.GET.get("service", ""), "suburb": suburb.name if suburb else ""}
@@ -133,7 +135,7 @@ def availability(request):
         statuses = Calendar(day, day).statuses(day, service)
         slots = [{"id": slot.pk, "status": status} for slot, status in statuses]
         if not any(slot["status"] == "open" for slot in slots):
-            message = "This day is full for this job."
+            message = "This day is already fully booked for this job."
 
     suggestion = None
     if message:
@@ -142,6 +144,13 @@ def availability(request):
         if other:
             suggestion = {"date": other.isoformat(), "label": short_date(other)}
     return JsonResponse({"message": message, "slots": slots, "suggestion": suggestion})
+
+
+@cache_control(max_age=3600)
+@require_GET
+def suburb_list(request):
+    """The suggestions under the suburb box. The browser asks once, when somebody starts to type."""
+    return JsonResponse({"suburbs": suggestions()})
 
 
 @never_cache
@@ -248,8 +257,8 @@ def post(request, slug):
 
 
 def privacy(request):
-    return render(request, "website/privacy.html")
+    return render(request, "website/privacy.html", {"updated": PRIVACY_DATE})
 
 
 def terms(request):
-    return render(request, "website/terms.html")
+    return render(request, "website/terms.html", {"updated": TERMS_DATE})

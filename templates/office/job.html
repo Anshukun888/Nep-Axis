@@ -1,0 +1,6 @@
+{% load business office %}<li class="job {{ booking.status }}"><div class="day"><small>{{ booking.date|date:"D" }}</small><b>{{ booking.date|date:"j" }}</b><small>{{ booking.date|date:"M" }}</small></div>
+<div class="what"><a href="{% url 'office_booking' booking.pk %}"><b>{{ booking.slot }}</b><span>{{ booking.service.name }}</span></a>
+<p>{{ booking.customer.name }}, {{ booking.street_address|default:booking.suburb }}</p>
+<p class="meta"><span class="tag {{ booking.status }}">{{ booking.get_status_display }}</span><span>{{ booking.number }}</span><span>{{ booking.returning|yesno:"Existing customer,New customer" }}</span><span>{% if booking.total is not None %}{{ booking.total|dollars }}{% else %}No price yet{% endif %}</span></p>
+{% if booking.clash %}<p class="clash">{% icon "warning" %}This time is already booked. Decline it, or move it to another time first.</p>{% endif %}{% include "office/notes.html" %}</div>
+<div class="do"><div class="reach"><a href="{{ booking.customer.call_url }}" aria-label="Call {{ booking.customer.name }}" title="Call">{% icon "call" %}</a><a href="{{ booking.customer_whatsapp_url }}" target="_blank" rel="noopener" aria-label="WhatsApp {{ booking.customer.name }}" title="WhatsApp">{% icon "chat" %}</a></div>{% include "office/actions.html" with short=True %}</div></li>

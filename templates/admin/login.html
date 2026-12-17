@@ -1,0 +1,5 @@
+{% extends "office/login.html" %}
+{% block title %}Admin login, Nep-Axis{% endblock %}
+{% block heading %}Admin login{% endblock %}
+{% block about %}For the owner: dashboard, prices and settings.{% endblock %}
+{% block other %}<a class="btn alt" href="{% url 'office_login' %}">{% load office %}{% icon "people" %}Staff login</a>{% endblock %}

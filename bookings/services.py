@@ -5,14 +5,18 @@ from django.utils import timezone
 
 from .availability import FULL, OPEN, TOO_LATE, Calendar, day_problem
 from .emails import queue_emails, queue_status_email
+from .legal import TERMS_DATE
 from .models import HOUSE_CLEANING_SLUG, Booking, BookingExtra, BusinessSettings, Customer, EmailLog, Suburb
 from .phones import normalise_phone
 from .pricing import office_price, work_out_price
 
 SLOT_PROBLEMS = {
-    FULL: "Sorry, this time has just been taken. Please choose another one.",
+    FULL: "This time is already booked. Please choose another time.",
     TOO_LATE: "This job takes longer than one arrival window. Please choose an earlier start.",
 }
+
+
+ALREADY_BOOKED = "This time is already booked by a confirmed job. Decline this booking, or move it to another time first."
 
 
 class BookingProblem(Exception):
@@ -60,6 +64,14 @@ def create_booking(data, *, by_staff=False):
     problem = day_problem(day, settings_row)
     if problem:
         raise BookingProblem("date", problem)
+    # The form carries a fresh key. Sending the same form twice opens the booking that is already there.
+    key = data.get("form_key")
+    sent_before = key and Booking.objects.filter(token=key).first()
+    if sent_before:
+        if (sent_before.service, sent_before.date, sent_before.slot) == (service, day, slot):
+            return sent_before
+        key = None  # The customer went back and changed the form, so this is another booking.
+
     state = Calendar(day, day).status(day, slot, service)
     if state != OPEN:
         raise BookingProblem("slot", SLOT_PROBLEMS[state])
@@ -75,6 +87,8 @@ def create_booking(data, *, by_staff=False):
         and service.can_auto_confirm
         and settings_row.auto_confirm
         and suburb is not None
+        # Nobody else is waiting for this time, and no longer job is still running.
+        and not Calendar(day, day, with_new=True).overlaps(day, slot, service)
     )
     frequency = data["frequency"] if service.slug == HOUSE_CLEANING_SLUG else None
     extras = list(data.get("extras", []))  # Only the office can add extras.
@@ -87,10 +101,12 @@ def create_booking(data, *, by_staff=False):
         notes = "\n\n".join(filter(None, [data["staff_notes"], notes]))
 
     booking = Booking.objects.create(
+        **({"token": key} if key else {}),
         customer=customer,
         # The address typed now, which can differ from the saved customer's.
         contact_email=data["email"].lower(),
         customer_says=data.get("customer_says", ""),
+        accepted_terms=None if by_staff else TERMS_DATE,
         service=service,
         bedrooms=data["bedrooms"],
         bathrooms=data["bathrooms"],
@@ -126,12 +142,24 @@ def can_change(booking, status):
     return booking.status in ALLOWED_FROM.get(status, [])
 
 
+def has_clash(booking):
+    """True when confirmed jobs already fill the time of this booking."""
+    return Calendar(booking.date, booking.date, ignore_booking=booking.pk).is_booked(booking.date, booking.slot)
+
+
 @transaction.atomic
 def change_status(pk, status):
-    """Move a booking to a new status and email the customer. Returns None when that is not possible."""
+    """Move a booking to a new status and email the customer. Returns None when that is not possible.
+
+    Raises BookingProblem when confirming would put more jobs in one window than there are teams.
+    """
+    if status == Booking.Status.CONFIRMED:
+        BusinessSettings.lock()
     booking = Booking.objects.select_for_update().get(pk=pk)
     if not can_change(booking, status):
         return None
+    if status == Booking.Status.CONFIRMED and has_clash(booking):
+        raise BookingProblem("slot", ALREADY_BOOKED)
     booking.status = status
     booking.save(update_fields=["status", "updated_at"])
     queue_status_email(booking)

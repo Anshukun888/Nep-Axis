@@ -1,10 +1,12 @@
 from django.contrib import admin
 
+from office.admin_site import OfficeModelAdmin
+
 from .models import CleaningType, JobPhoto, Post, Promise, Question, Review
 
 
 @admin.register(Promise)
-class PromiseAdmin(admin.ModelAdmin):
+class PromiseAdmin(OfficeModelAdmin):
     list_display = ["title", "active", "order"]
     list_editable = ["active", "order"]
     list_filter = ["active"]
@@ -12,7 +14,7 @@ class PromiseAdmin(admin.ModelAdmin):
 
 
 @admin.register(CleaningType)
-class CleaningTypeAdmin(admin.ModelAdmin):
+class CleaningTypeAdmin(OfficeModelAdmin):
     list_display = ["name", "service", "small_price", "average_price", "large_price", "time", "active", "order"]
     list_editable = ["small_price", "average_price", "large_price", "time", "active", "order"]
     list_filter = ["service", "active", "from_calculator"]
@@ -21,7 +23,7 @@ class CleaningTypeAdmin(admin.ModelAdmin):
 
 
 @admin.register(Review)
-class ReviewAdmin(admin.ModelAdmin):
+class ReviewAdmin(OfficeModelAdmin):
     list_display = ["name", "rating", "about", "real_customer", "active", "order"]
     list_editable = ["active", "order"]
     list_filter = ["real_customer", "active", "rating"]
@@ -29,7 +31,7 @@ class ReviewAdmin(admin.ModelAdmin):
 
 
 @admin.register(Question)
-class QuestionAdmin(admin.ModelAdmin):
+class QuestionAdmin(OfficeModelAdmin):
     list_display = ["question", "on_home", "active", "order"]
     list_editable = ["on_home", "active", "order"]
     list_filter = ["active", "on_home"]
@@ -37,7 +39,7 @@ class QuestionAdmin(admin.ModelAdmin):
 
 
 @admin.register(Post)
-class PostAdmin(admin.ModelAdmin):
+class PostAdmin(OfficeModelAdmin):
     list_display = ["title", "published", "date"]
     list_filter = ["published"]
     search_fields = ["title", "summary", "text"]
@@ -51,7 +53,7 @@ class PostAdmin(admin.ModelAdmin):
 
 
 @admin.register(JobPhoto)
-class JobPhotoAdmin(admin.ModelAdmin):
+class JobPhotoAdmin(OfficeModelAdmin):
     list_display = ["title", "service", "customer_agreed", "active", "order"]
     list_editable = ["active", "order"]
     list_filter = ["customer_agreed", "active", "service"]
