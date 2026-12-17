@@ -181,6 +181,9 @@ class BusinessSettings(models.Model):
         cls.load()
         return cls.objects.select_for_update().get(pk=1)
 
+    def call_url(self):
+        return f"tel:{normalise_phone(self.phone)}"
+
     def whatsapp_url(self, message):
         number = normalise_phone(self.whatsapp_number).removeprefix("+")
         return f"https://wa.me/{number}?text={quote(message)}"

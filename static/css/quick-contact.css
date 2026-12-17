@@ -1,0 +1,45 @@
+/* quick-contact: the call and WhatsApp buttons that stay on screen */
+.quick {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+}
+.quick a {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 4px 14px #0b2a4a59;
+  transition: transform 0.15s;
+}
+.quick a:hover {
+  transform: translateY(-2px);
+}
+.quick svg {
+  width: 27px;
+  height: 27px;
+  fill: currentColor;
+}
+.quick .call {
+  background: var(--ink);
+  color: #fff;
+}
+.quick .wa {
+  background: var(--whatsapp);
+  color: var(--ink);
+}
+@media (max-width: 860px) {
+  /* Out of the way while someone fills in the form */
+  body:has(#bf :focus) .quick {
+    display: none;
+  }
+  /* Room to scroll the last footer links clear of the buttons */
+  footer {
+    padding-bottom: 150px !important;
+  }
+}

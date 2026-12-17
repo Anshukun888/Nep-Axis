@@ -312,6 +312,15 @@ class PageTests(BookingTestCase):
             with self.subTest(text=text):
                 self.assertContains(page, text)
 
+    def test_floating_call_and_whatsapp_buttons(self):
+        self.change_settings(phone="(03) 5550 0199", whatsapp_number="0400 000 000")
+        for url in [reverse("home"), self.add_booking().get_absolute_url()]:
+            page = self.client.get(url)
+            self.assertContains(page, 'href="tel:+61355500199"', count=1)
+            self.assertContains(page, 'href="https://wa.me/61400000000?text=Hi%20Nep-Axis%2C%20I%20have')
+        self.change_settings(phone="")
+        self.assertNotContains(self.client.get(reverse("home")), "tel:")
+
     def test_demo_office_is_gone(self):
         page = self.client.get(reverse("home"))
         self.assertNotContains(page, "#office")
