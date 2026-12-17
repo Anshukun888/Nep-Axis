@@ -29,10 +29,17 @@ Mac or Linux:
 
 Open http://127.0.0.1:8000
 
+## Owner admin
+
+Make a login once, then open http://127.0.0.1:8000/admin/
+
+    python manage.py createsuperuser
+
 ## Where things are
 
     config/                        Django settings and main URLs
     website/                       App that shows the public pages
+    bookings/                      Database for bookings, prices and settings, and the owner admin
     templates/base.html            Page frame: head, header, footer
     templates/partials/            Header, footer, logo
     templates/website/home.html    Home page, made of the sections below

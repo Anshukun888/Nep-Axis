@@ -1,0 +1,248 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models, transaction
+from django.db.models import F, Q
+
+from .phones import normalise_phone, validate_phone
+
+# House cleaning has its own rules: repeat discounts and automatic confirmation.
+HOUSE_CLEANING_SLUG = "house-cleaning"
+
+
+def price_field(**kwargs):
+    return models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(0)], **kwargs)
+
+
+class Service(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=100, unique=True)
+    description = models.TextField(blank=True)
+    base_price = price_field(default=0)
+    price_per_bedroom = price_field(default=0)
+    price_per_bathroom = price_field(default=0)
+    slots_needed = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MinValueValidator(1)],
+        help_text="How many arrival windows in a row this job takes.",
+    )
+    can_auto_confirm = models.BooleanField(
+        default=False,
+        help_text="House cleaning only. The auto-confirm switch in Business settings must be on too.",
+    )
+    has_online_price = models.BooleanField(default=True, help_text="Untick for jobs quoted through WhatsApp.")
+    active = models.BooleanField(default=True)
+    order = models.PositiveSmallIntegerField(default=0, help_text="Lower numbers come first.")
+
+    class Meta:
+        ordering = ["order", "name"]
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        if self.can_auto_confirm and self.slug != HOUSE_CLEANING_SLUG:
+            raise ValidationError({"can_auto_confirm": "Only house cleaning can confirm by itself."})
+
+
+class Extra(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    price = price_field()
+    per_bedroom = models.BooleanField("charged per bedroom", default=False)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.name
+
+
+class Frequency(models.Model):
+    """How often a house clean repeats."""
+
+    name = models.CharField(max_length=50, unique=True)
+    discount_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0, validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name_plural = "frequencies"
+
+    def __str__(self):
+        return self.name
+
+
+class Suburb(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=100, unique=True)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+def format_time(value):
+    """7:00 becomes "7 am" and 13:30 becomes "1:30 pm"."""
+    minutes = f":{value.minute:02d}" if value.minute else ""
+    return f"{value.hour % 12 or 12}{minutes} {'am' if value.hour < 12 else 'pm'}"
+
+
+class TimeSlot(models.Model):
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["start_time"]
+        constraints = [
+            models.UniqueConstraint(fields=["start_time", "end_time"], name="unique_time_slot"),
+            models.CheckConstraint(
+                condition=Q(end_time__gt=F("start_time")),
+                name="time_slot_ends_after_start",
+                violation_error_message="The end time must be after the start time.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{format_time(self.start_time)} to {format_time(self.end_time)}"
+
+
+class DayOff(models.Model):
+    date = models.DateField(unique=True)
+    reason = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["date"]
+        verbose_name_plural = "days off"
+
+    def __str__(self):
+        return f"{self.date:%d %b %Y}"
+
+
+class BusinessSettings(models.Model):
+    """One row only. Read it with BusinessSettings.load()."""
+
+    teams = models.PositiveSmallIntegerField(
+        default=2, validators=[MinValueValidator(1)], help_text="How many jobs can run in the same arrival window."
+    )
+    auto_confirm = models.BooleanField(
+        "auto-confirm house cleaning",
+        default=False,
+        help_text="When off, every booking waits for you to confirm it.",
+    )
+    phone = models.CharField(max_length=30, blank=True, validators=[validate_phone])
+    whatsapp_number = models.CharField(max_length=30, blank=True, validators=[validate_phone])
+    email = models.EmailField(blank=True)
+    abn = models.CharField("ABN", max_length=20, blank=True)
+    hours = models.TextField("opening hours", blank=True)
+
+    class Meta:
+        verbose_name = "business settings"
+        verbose_name_plural = "business settings"
+
+    def __str__(self):
+        return "Business settings"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class Customer(models.Model):
+    name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=30, validators=[validate_phone])
+    # Not unique: people in one home can share a phone or an email.
+    phone_normalised = models.CharField("normalised phone", max_length=40, editable=False, db_index=True)
+    email = models.EmailField(blank=True, db_index=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        self.phone_normalised = normalise_phone(self.phone)
+        self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
+
+
+class Booking(models.Model):
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        CONFIRMED = "confirmed", "Confirmed"
+        DECLINED = "declined", "Declined"
+        CANCELLED = "cancelled", "Cancelled"
+        DONE = "done", "Done"
+
+    # Filled in by save(), because it is built from the row's id.
+    number = models.CharField(max_length=20, unique=True, null=True, editable=False)
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="bookings")
+    service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="bookings")
+    bedrooms = models.PositiveSmallIntegerField(default=0)
+    bathrooms = models.PositiveSmallIntegerField(default=0)
+    extras = models.ManyToManyField(Extra, through="BookingExtra", blank=True, related_name="bookings")
+    frequency = models.ForeignKey(
+        Frequency,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="bookings",
+        help_text="House cleaning only.",
+    )
+    suburb = models.CharField(max_length=100)
+    street_address = models.CharField(
+        max_length=200, blank=True, help_text="Staff only. Ask for it after the booking is confirmed."
+    )
+    date = models.DateField()
+    slot = models.ForeignKey(
+        TimeSlot, on_delete=models.PROTECT, related_name="bookings", verbose_name="arrival window"
+    )
+    # A copy of the prices on the day of booking: [{"label": "Oven", "amount": "65.00"}, ...]
+    price_breakdown = models.JSONField(default=list, blank=True)
+    total = price_field(null=True, blank=True, help_text="Leave empty until a commercial job is quoted.")
+    status = models.CharField(max_length=10, choices=Status, default=Status.NEW, db_index=True)
+    staff_notes = models.TextField(blank=True)
+    created_at = models.DateTimeField("created", auto_now_add=True)
+    updated_at = models.DateTimeField("updated", auto_now=True)
+
+    class Meta:
+        ordering = ["-date", "slot__start_time", "-id"]
+        indexes = [models.Index(fields=["date", "slot"], name="booking_date_slot")]
+
+    def __str__(self):
+        return self.number or "New booking"
+
+    def clean(self):
+        if self.frequency_id and self.service_id and self.service.slug != HOUSE_CLEANING_SLUG:
+            raise ValidationError({"frequency": "Only house cleaning can repeat with a discount."})
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if not self.number:
+                self.number = f"NA-{1000 + self.pk}"
+                Booking.objects.filter(pk=self.pk).update(number=self.number)
+
+
+class BookingExtra(models.Model):
+    """Links a booking to an extra. An extra that is in use cannot be deleted."""
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE)
+    extra = models.ForeignKey(Extra, on_delete=models.PROTECT)
+
+    class Meta:
+        verbose_name = "extra"
+        constraints = [models.UniqueConstraint(fields=["booking", "extra"], name="unique_booking_extra")]
+
+    def __str__(self):
+        return str(self.extra)
