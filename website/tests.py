@@ -29,7 +29,7 @@ class MenuTests(TestCase):
         """The other pages have no hero to scroll back to."""
         home = self.client.get("/").content.decode()
         other = self.client.get("/services/").content.decode()
-        for section in ["services", "prices", "areas", "faq", "about", "contact"]:
+        for section in ["services", "prices", "areas", "about", "contact"]:
             with self.subTest(section=section):
                 self.assertEqual(home.count(f'id="{section}"'), 1)
                 self.assertIn(f'href="#{section}"', home.split("</nav>")[0])

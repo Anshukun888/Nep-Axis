@@ -43,7 +43,8 @@ Only the main services are in the calculator. The other types show guide prices 
 - Booking numbers look like NA-1024.
 
 ## Privacy and honesty
-- Business has no public address. Show only "Servicing Melbourne" and the suburbs. No map.
+- Business has no public address. Show only "Servicing Melbourne" and the suburbs.
+  The footer map the owner asked for has one dot for each suburb, never an address.
 - The public form asks for suburb only. Staff collect the street address after confirming.
 - Never store card numbers. Never write real customer data into tests, logs or the repo.
 - Do not invent reviews, customer numbers, years of experience, guarantees or germ-kill claims.

@@ -1,0 +1,218 @@
+/* footer: contact details, links and the map of the suburbs we clean */
+footer {
+  padding-block: 44px 14px !important;
+  font-size: 16px;
+}
+footer .in {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 175px) max-content max-content minmax(0, 1fr);
+  gap: 20px clamp(24px, 2.6vw, 40px);
+  align-items: stretch;
+}
+footer .in > * {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+}
+footer strong {
+  margin-bottom: 6px;
+  font-size: 17px;
+  font-weight: 600;
+}
+footer a:not(.btn) {
+  min-height: 31px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+footer .in a:not(.btn):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+footer .all {
+  font-weight: 600;
+}
+footer .two-lists {
+  grid-template-columns: repeat(2, auto);
+  column-gap: 20px;
+}
+footer .two-lists strong {
+  grid-column: 1/-1;
+}
+footer .two-lists a {
+  white-space: nowrap;
+}
+footer .brand p {
+  margin: 0 0 8px;
+  max-width: 26ch;
+  line-height: 1.45;
+}
+footer .line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+footer .line svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--sun);
+}
+footer .social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+footer .social a {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #ffffff99;
+  border-radius: 50%;
+  transition: background 0.15s;
+}
+footer .social a:hover {
+  background: var(--ink);
+}
+footer .social svg {
+  width: 20px;
+  height: 20px;
+}
+/* The map fills its column from top to bottom */
+footer .in > .area {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+footer .frame {
+  position: relative;
+  flex: 1;
+  min-height: 230px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #5b9bd3;
+}
+footer .frame svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+footer .frame path {
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+footer .land {
+  fill: var(--ink);
+  stroke: #a9d2f5;
+  stroke-width: 1.5px;
+}
+footer .river {
+  fill: none;
+  stroke: #5b9bd3;
+  stroke-width: 2px;
+}
+footer .frame text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+footer .zooming text,
+footer .zooming .river {
+  opacity: 0;
+}
+footer .frame text,
+footer .river {
+  transition: opacity 0.4s;
+}
+footer .dot {
+  stroke: var(--sun);
+  stroke-width: 9px;
+}
+footer .dot.on {
+  stroke: #fff;
+  stroke-width: 17px;
+}
+footer .found {
+  cursor: pointer;
+}
+footer .area .pick-area {
+  justify-content: center;
+  min-height: 42px;
+  margin-top: 10px;
+  padding: 4px 12px;
+  border: 2px solid #ffffff99;
+  border-radius: 12px;
+  text-align: center;
+}
+footer .in > .legal {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+  padding-top: 8px;
+  border-top: 1px solid #ffffff4d;
+  font-size: 15px;
+}
+footer .legal span {
+  margin-right: auto;
+}
+footer .legal a:not(.btn) {
+  min-height: 40px;
+}
+@media (max-width: 1279px) {
+  footer .in {
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+  }
+  footer .in > .area {
+    grid-column: 1/-1;
+  }
+}
+/* Clear of the floating call and WhatsApp buttons */
+@media (min-width: 701px) and (max-width: 1400px) {
+  footer .in > .legal {
+    padding-right: 56px;
+  }
+}
+/* Tablets and phones: the links run on one after the other, so the footer stays short */
+@media (max-width: 960px) {
+  footer .in {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 18px 32px;
+  }
+  footer .in > .area {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  footer .in > nav {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+  }
+  footer nav strong {
+    width: 100%;
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 700px) {
+  footer .in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  footer .in > .area {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  footer a:not(.btn) {
+    min-height: 38px;
+  }
+  footer .legal span {
+    width: 100%;
+  }
+}

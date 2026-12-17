@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from .instagram import instagram_link, validate_instagram
 from .phones import call_link, normalise_phone, validate_phone, whatsapp_link
+from .service_map import spot
 
 # House cleaning has its own rules: repeat discounts and automatic confirmation.
 HOUSE_CLEANING_SLUG = "house-cleaning"
@@ -113,6 +114,15 @@ class Suburb(models.Model):
     )
     tips = models.TextField(blank=True, help_text="Tips for booking a clean here. One on each line.")
     nearby = models.ManyToManyField("self", blank=True, help_text="Other suburbs close to this one.")
+    latitude = models.DecimalField(
+        max_digits=7,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        help_text="For the dot on the map in the footer, such as -37.8230. "
+        "Right-click the suburb in Google Maps to see both numbers. Use the middle of the suburb, not an address.",
+    )
+    longitude = models.DecimalField(max_digits=7, decimal_places=4, null=True, blank=True, help_text="Such as 144.9980.")
 
     objects = SuburbQuerySet.as_manager()
 
@@ -124,6 +134,9 @@ class Suburb(models.Model):
 
     def get_absolute_url(self):
         return reverse("suburb", args=[self.slug])
+
+    def map_spot(self):
+        return spot(self.latitude, self.longitude)
 
 
 def format_time(value):
@@ -200,7 +213,7 @@ class BusinessSettings(models.Model):
         max_length=120, blank=True, help_text="The name your ABN is registered to. Shown in the terms and the privacy policy."
     )
     abn = models.CharField(
-        "ABN", max_length=20, blank=True, help_text="The terms and the privacy policy stay marked as a draft without it."
+        "ABN", max_length=20, blank=True, help_text="Shown in the terms and the privacy policy. Search engines skip both pages without it."
     )
     # A fee must match what a late change really costs the business. Unfair fees are void, with penalties.
     late_fee = price_field(

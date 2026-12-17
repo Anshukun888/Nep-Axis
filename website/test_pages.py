@@ -19,6 +19,7 @@ from PIL import Image
 from bookings.forms import BookingForm
 from bookings.instagram import instagram_link, validate_instagram
 from bookings.models import BusinessSettings, Service, Suburb
+from bookings.service_map import view_box
 
 from .models import CleaningType, JobPhoto, Post, Question, Review
 from .templatetags.pages import article
@@ -65,15 +66,14 @@ class PageTests(TestCase):
         for word in ["<iframe", "maps.google", "street address"]:
             self.assertNotContains(page, word)
 
-    def test_legal_pages_are_drafts_until_the_owner_fills_in_the_business(self):
+    def test_legal_pages_are_hidden_from_search_until_the_business_is_filled_in(self):
         for name in ["privacy", "terms"]:
             page = self.client.get(reverse(name))
-            self.assertContains(page, "The owner must")
             self.assertContains(page, "noindex")
+            self.assertNotContains(page, "Draft")
         BusinessSettings.objects.update(legal_name="Test Cleaning Pty Ltd", abn="12 345 678 901")
         for name in ["privacy", "terms"]:
             page = self.client.get(reverse(name))
-            self.assertNotContains(page, "The owner must")
             self.assertNotContains(page, "noindex")
             self.assertContains(page, "Test Cleaning Pty Ltd (ABN 12 345 678 901)")
 
@@ -205,9 +205,35 @@ class InstagramTests(TestCase):
                 validate_instagram(text)
 
     def test_footer_shows_it_only_when_filled_in(self):
+        BusinessSettings.objects.update(instagram="")
         self.assertNotContains(self.client.get("/"), "instagram.com")
         BusinessSettings.objects.update(instagram="@some.name")
         self.assertContains(self.client.get("/"), "https://www.instagram.com/some.name/")
+
+
+class ServiceMapTests(TestCase):
+    def test_every_suburb_has_a_dot(self):
+        page = self.client.get(reverse("about"))
+        self.assertContains(page, ' data-name="', count=Suburb.objects.with_page().count())
+        self.assertContains(page, 'data-name="Richmond" data-url="/suburbs/richmond/"')
+
+    def test_hidden_suburbs_and_places_outside_the_drawing_have_no_dot(self):
+        Suburb.objects.filter(slug="richmond").update(active=False)
+        Suburb.objects.filter(slug="carlton").update(latitude="-33.8688", longitude="151.2093")
+        Suburb.objects.filter(slug="preston").update(longitude=None)
+        page = self.client.get(reverse("about"))
+        for name in ["Richmond", "Carlton", "Preston"]:
+            self.assertNotContains(page, f'data-name="{name}"')
+
+    def test_map_zooms_to_the_suburbs_of_today(self):
+        self.assertEqual(view_box([{"x": 0, "y": 0}, {"x": 300, "y": 200}]), "-26 -26 352 252")
+        before = self.client.get(reverse("about")).context["service_map"]()["view_box"]
+        Suburb.objects.filter(slug="werribee").update(active=False)
+        self.assertNotEqual(self.client.get(reverse("about")).context["service_map"]()["view_box"], before)
+
+    def test_no_map_without_places(self):
+        Suburb.objects.update(latitude=None)
+        self.assertNotContains(self.client.get(reverse("about")), "service-map")
 
 
 class SuburbTests(TestCase):

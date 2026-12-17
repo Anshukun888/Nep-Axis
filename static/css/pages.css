@@ -1,124 +1,8 @@
-/* pages: every page after the home page, and the links in the header and footer */
+/* pages: every page after the home page, and the current page in the header */
 header nav [aria-current] {
   text-decoration: underline;
   text-underline-offset: 5px;
   text-decoration-thickness: 2px;
-}
-footer {
-  padding-block: 64px 28px !important;
-}
-footer .in {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.75fr) minmax(0, 1.1fr) minmax(0, 0.75fr);
-  gap: 40px clamp(24px, 3vw, 48px);
-}
-footer .in > * {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-}
-footer strong {
-  margin-bottom: 8px;
-  font-size: 18px;
-  font-weight: 600;
-}
-footer nav {
-  display: grid;
-  justify-items: start;
-}
-footer nav a {
-  min-height: 38px;
-}
-footer .two-lists {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 20px;
-}
-footer .two-lists strong,
-footer .two-lists .all {
-  grid-column: 1/-1;
-}
-footer .all {
-  font-weight: 600;
-}
-footer .links {
-  gap: 28px;
-}
-footer a:not(.btn) {
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-footer .in a:not(.btn):hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-footer .brand p {
-  margin: 10px 0 12px;
-  max-width: 30ch;
-}
-footer .line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  font-weight: 600;
-}
-footer .line svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--sun);
-}
-footer .social {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 14px;
-}
-footer .social a {
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border: 2px solid #ffffff99;
-  border-radius: 50%;
-  transition: background 0.15s;
-}
-footer .social a:hover {
-  background: var(--ink);
-}
-footer .social svg {
-  width: 22px;
-  height: 22px;
-}
-footer .in > .ask {
-  grid-column: 1/-1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px 32px;
-  padding: 24px clamp(20px, 3vw, 32px);
-  border-radius: 20px;
-  background: var(--ink);
-}
-footer .ask strong {
-  font-size: 20px;
-  margin: 0;
-}
-footer .ask .btn {
-  background: var(--sun);
-  border-color: var(--sun);
-  color: var(--ink);
-}
-footer .in > .legal {
-  grid-column: 1/-1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 24px;
-  font-size: 15px;
-}
-footer .legal span {
-  margin-right: auto;
 }
 
 .page .top {
@@ -636,14 +520,6 @@ footer .legal span {
   border-bottom: 2px solid var(--ink);
 }
 @media (max-width: 1080px) {
-  footer .in {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  footer .in > .links {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 1080px) {
   .types .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -685,15 +561,6 @@ footer .legal span {
   }
 }
 @media (max-width: 700px) {
-  footer .in {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  footer .ask .btn {
-    width: 100%;
-  }
-  footer .legal span {
-    width: 100%;
-  }
   .scroll th,
   .scroll td {
     font-size: 14px;
