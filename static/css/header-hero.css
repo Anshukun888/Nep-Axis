@@ -70,7 +70,7 @@ header .btn:hover svg {
   background: var(--sky);
   color: #fff;
   overflow: hidden;
-  --h: min(56.25vw, 860px);
+  --h: min(48vw, 720px);
 }
 #hero .g {
   position: relative;
@@ -85,7 +85,7 @@ header .btn:hover svg {
   pointer-events: auto;
 }
 #hero h1 {
-  font-size: clamp(40px, 5.4vw, 78px);
+  font-size: clamp(40px, 4.7vw, 68px);
   letter-spacing: -0.045em;
   line-height: 1;
 }
@@ -295,18 +295,18 @@ input[type="range"]::-moz-range-thumb {
     padding: 22px 0 0;
   }
   #hero h1 {
-    font-size: clamp(40px, 11.4vw, 64px);
+    font-size: clamp(36px, 10.2vw, 56px);
   }
   #pic {
     position: relative;
     height: auto;
     width: 100%;
-    aspect-ratio: 1.1;
+    aspect-ratio: 1.25;
     overflow: hidden;
   }
   #ph {
     inset: 0 0 0 auto;
-    width: 161.7%;
+    width: 142.22%; /* Keeps the photo 16:9 inside the 1.25 frame */
   }
   #pic > i {
     background: linear-gradient(var(--sky), #3573aa00 10%);
@@ -315,5 +315,20 @@ input[type="range"]::-moz-range-thumb {
     right: 50%;
     width: calc(100% - 36px);
     max-width: 420px;
+  }
+}
+@media (max-width: 600px) {
+  /* Leaves room on the right, so the floating call and WhatsApp buttons never cover the pause button */
+  .wipe {
+    left: 18px;
+    right: 84px;
+    width: auto;
+    transform: none;
+    gap: 10px;
+    padding-left: 18px;
+  }
+  .wipe label {
+    width: min-content;
+    line-height: 1.15;
   }
 }

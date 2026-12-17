@@ -107,6 +107,10 @@ LOGOUT_REDIRECT_URL = "office_login"
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "config.storage.VersionedStaticFilesStorage"},
+}
 STATIC_ROOT = BASE_DIR / "staticfiles"
 # Serve files straight from static/, even with DEBUG off and before collectstatic has run.
 WHITENOISE_USE_FINDERS = True

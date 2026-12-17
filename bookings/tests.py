@@ -113,6 +113,7 @@ class SampleDataTests(TestCase):
         self.assertEqual(settings_row.teams, 2)
         self.assertFalse(settings_row.auto_confirm)
         self.assertEqual(settings_row.whatsapp_url("Hi"), "https://wa.me/61411596701?text=Hi")
+        self.assertEqual(settings_row.call_url(), "tel:+61411596701")
         self.assertEqual(settings_row.email, "Nepaxis063@gmail.com")
         self.assertEqual(settings_row.abn, "")
 

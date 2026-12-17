@@ -37,6 +37,14 @@ class StylesheetTests(TestCase):
             with self.subTest(path=path):
                 self.assertIsNotNone(finders.find(path))
 
+    def test_addresses_carry_a_version_so_browsers_load_changed_files(self):
+        page = self.client.get("/").content.decode()
+        addresses = re.findall(r'(?:href|src)="(/static/[^"]+)"', page)
+        self.assertGreater(len(addresses), len(self.css_files))
+        for address in addresses:
+            with self.subTest(address=address):
+                self.assertRegex(address, r"\?v=\d+$")
+
     def test_css_files_are_served_when_debug_is_off(self):
         # Django runs tests with DEBUG off, the state in which the CSS used to return 404.
         for path in self.css_files:
