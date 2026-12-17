@@ -1,6 +1,7 @@
 # Nep-Axis Cleaning Service website
 
-The finished design, running on Django. The booking form saves to the database. No emails are sent yet.
+The finished design, running on Django. The booking form saves to the database. Emails are printed in the
+terminal until a Gmail app password is in `.env`.
 The rest of the build is in `PROMPTS.md`.
 
 ## Run it
@@ -31,9 +32,16 @@ Open http://127.0.0.1:8000
 
 ## Owner admin
 
-Make a login once, then open http://127.0.0.1:8000/admin/
+Fill in ADMIN_* and STAFF_* in `.env`, make the logins once, then open http://127.0.0.1:8000/admin/
 
-    python manage.py createsuperuser
+    python manage.py create_logins
+
+Add `--reset-passwords` to set the logins back to the passwords in `.env`.
+
+## Emails
+
+    python manage.py send_reminders      Emails the owner about bookings waiting 24 hours. Schedule it every hour.
+    python manage.py sendtestemail you@example.com
 
 ## Where things are
 

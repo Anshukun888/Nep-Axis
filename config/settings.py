@@ -79,6 +79,22 @@ LANGUAGE_CODE = "en-au"
 TIME_ZONE = "Australia/Melbourne"
 USE_TZ = True
 
+# Emails go through Gmail once both lines are in .env. Until then they are printed in the terminal.
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "").replace(" ", "")
+if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    DEFAULT_FROM_EMAIL = f"Nep-Axis Cleaning Service <{EMAIL_HOST_USER}>"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    DEFAULT_FROM_EMAIL = "Nep-Axis Cleaning Service <no-reply@nepaxis.example>"
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10
+# Start of the links inside emails. Set it to the real address on the live server.
+SITE_URL = (os.getenv("SITE_URL") or "http://127.0.0.1:8000").rstrip("/")
+
 # Booking requests allowed per hour from one internet connection.
 BOOKINGS_PER_HOUR = 5
 # Set to True only when the live site runs behind a proxy such as Nginx that sets X-Forwarded-For.

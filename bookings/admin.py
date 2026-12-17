@@ -3,15 +3,17 @@ from django.contrib import admin, messages
 from django.db.models import Count, Exists, OuterRef
 from django.shortcuts import redirect
 from django.urls import reverse
-from django.utils.html import format_html_join
+from django.utils.html import format_html, format_html_join
 
 from .availability import FULL, OPEN, TOO_LATE, Calendar
+from .emails import KIND_FOR_STATUS, address_for, is_outdated, queue_status_email, send_emails
 from .models import (
     Booking,
     BookingExtra,
     BusinessSettings,
     Customer,
     DayOff,
+    EmailLog,
     Extra,
     Frequency,
     Service,
@@ -19,6 +21,7 @@ from .models import (
     TimeSlot,
 )
 from .pricing import work_out_price
+from .services import answer_booking
 
 admin.site.site_header = "Nep-Axis office"
 admin.site.site_title = "Nep-Axis office"
@@ -94,6 +97,7 @@ class BusinessSettingsAdmin(admin.ModelAdmin):
     fieldsets = [
         ("Bookings", {"fields": ["teams", "auto_confirm", "booking_days_ahead"]}),
         ("Contact details", {"fields": ["phone", "whatsapp_number", "email", "abn", "hours"]}),
+        ("Emails to you", {"fields": ["alert_email"]}),
     ]
 
     def has_add_permission(self, request):
@@ -169,15 +173,15 @@ class BookingAdmin(admin.ModelAdmin):
         "suburb",
     ]
     autocomplete_fields = ["customer"]
-    readonly_fields = ["number", "customer_type", "price_lines", "created_at", "updated_at"]
+    readonly_fields = ["number", "customer_type", "price_lines", "email_lines", "created_at", "updated_at"]
     inlines = [BookingExtraInline]
     actions = ["confirm_bookings", "decline_bookings"]
     fieldsets = [
-        (None, {"fields": ["number", "status", "customer", "customer_type"]}),
+        (None, {"fields": ["number", "status", "customer", "customer_type", "contact_email"]}),
         ("Job", {"fields": ["service", "bedrooms", "bathrooms", "frequency"]}),
         ("When and where", {"fields": ["date", "slot", "suburb", "street_address"]}),
         ("Price", {"fields": ["price_lines", "total"]}),
-        ("Office", {"fields": ["staff_notes", "created_at", "updated_at"]}),
+        ("Office", {"fields": ["staff_notes", "email_lines", "created_at", "updated_at"]}),
     ]
 
     def get_queryset(self, request):
@@ -191,8 +195,28 @@ class BookingAdmin(admin.ModelAdmin):
         return "Existing customer" if booking.returning else "New customer"
 
     def save_related(self, request, form, formsets, change):
-        """Work out the price once the extras are saved, when the total was left empty."""
         super().save_related(request, form, formsets, change)
+        self._update_price(form)
+        booking = form.instance
+        if (not change or "status" in form.changed_data) and booking.status in KIND_FOR_STATUS:
+            if not queue_status_email(booking):
+                self._warn_no_address(request, booking)
+
+    def _warn_no_address(self, request, booking):
+        self.message_user(
+            request, f"{booking} has no email address, so the customer was not emailed.", messages.WARNING
+        )
+
+    def changelist_view(self, request, extra_context=None):
+        failed = EmailLog.objects.filter(status=EmailLog.Status.FAILED).count()
+        if failed and request.method == "GET":
+            url = reverse("admin:bookings_emaillog_changelist") + "?status__exact=failed"
+            text = format_html('Emails that were not sent: {}. <a href="{}">See them and send again</a>', failed, url)
+            self.message_user(request, text, messages.WARNING)
+        return super().changelist_view(request, extra_context)
+
+    def _update_price(self, form):
+        """Work out the price once the extras are saved, when the total was left empty."""
         booking = form.instance
         if booking.total is None:
             if not booking.service.has_online_price:
@@ -215,6 +239,13 @@ class BookingAdmin(admin.ModelAdmin):
         lines = [(line["label"], line["amount"]) for line in booking.price_breakdown]
         return format_html_join("", "<div>{}: ${}</div>", lines) or "-"
 
+    @admin.display(description="emails")
+    def email_lines(self, booking):
+        if not booking.pk:
+            return "-"
+        lines = [(log.get_kind_display(), log.recipient, log.get_status_display()) for log in booking.emails.all()]
+        return format_html_join("", "<div>{} ({}): {}</div>", lines) or "-"
+
     @admin.action(description="Confirm selected bookings", permissions=["change"])
     def confirm_bookings(self, request, queryset):
         self._answer(request, queryset, Booking.Status.CONFIRMED)
@@ -226,14 +257,50 @@ class BookingAdmin(admin.ModelAdmin):
     def _answer(self, request, queryset, status):
         """Answer the New bookings only, so a finished or cancelled job is never reopened by mistake."""
         selected = queryset.count()
-        waiting = list(queryset.filter(status=Booking.Status.NEW))
+        answered = [answer_booking(pk, status) for pk in queryset.values_list("pk", flat=True)]
+        waiting = [booking for booking in answered if booking]
         for booking in waiting:
-            booking.status = status
-            booking.save(update_fields=["status", "updated_at"])
             self.log_change(request, booking, f"Status changed to {status.label}.")
+            if not address_for(KIND_FOR_STATUS[status], booking):
+                self._warn_no_address(request, booking)
         if waiting:
             self.message_user(request, f"{status.label}: {len(waiting)} booking(s).", messages.SUCCESS)
         if selected > len(waiting):
             self.message_user(
                 request, f"Skipped {selected - len(waiting)} that were not New.", messages.WARNING
             )
+
+
+@admin.register(EmailLog)
+class EmailLogAdmin(admin.ModelAdmin):
+    list_display = ["kind", "booking", "recipient", "status", "created_at", "sent_at"]
+    list_filter = ["status", "kind"]
+    list_select_related = ["booking"]
+    search_fields = ["booking__number", "recipient"]
+    readonly_fields = ["booking", "kind", "recipient", "status", "error", "created_at", "sent_at"]
+    actions = ["send_again"]
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.action(description="Send selected emails again", permissions=["change"])
+    def send_again(self, request, queryset):
+        """Try the unsent ones again, to the address the booking has now."""
+        logs = list(queryset.exclude(status=EmailLog.Status.SENT).select_related("booking__customer"))
+        outdated = [log for log in logs if is_outdated(log)]
+        current = [log for log in logs if log not in outdated]
+        for log in current:
+            log.recipient = address_for(log.kind, log.booking) or log.recipient
+            log.save(update_fields=["recipient"])
+        pks = [log.pk for log in current]
+        send_emails(pks)
+        sent = EmailLog.objects.filter(pk__in=pks, status=EmailLog.Status.SENT).count()
+        if sent:
+            self.message_user(request, f"Sent: {sent}.", messages.SUCCESS)
+        if len(pks) > sent:
+            self.message_user(request, f"Not sent: {len(pks) - sent}. Open one to see why.", messages.ERROR)
+        if outdated:
+            text = f"Skipped {len(outdated)} that no longer match the booking's status."
+            self.message_user(request, text, messages.WARNING)
+        if not logs:
+            self.message_user(request, "These emails were already sent.", messages.INFO)

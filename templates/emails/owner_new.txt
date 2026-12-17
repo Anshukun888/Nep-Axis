@@ -1,0 +1,13 @@
+{% autoescape off %}New booking {{ booking.number }}
+
+{% if waiting %}It is waiting for your answer.{% else %}Status: {{ booking.get_status_display }}.{% endif %}
+
+{% include "emails/details.txt" %}
+Customer: {{ booking.customer.name }}
+Phone: {{ booking.customer.phone }}
+Email: {{ booking.contact_email|default:booking.customer.email }}
+{% if booking.staff_notes %}
+{{ booking.staff_notes }}
+{% endif %}
+Open the booking: {{ link }}
+{% endautoescape %}

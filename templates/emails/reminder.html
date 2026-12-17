@@ -1,0 +1,5 @@
+{% extends "emails/base.html" %}
+{% block content %}<h1 style="margin:0 0 12px;font-size:26px;line-height:1.2">Bookings waiting for your answer</h1>
+<p style="margin:0 0 12px">These customers have waited more than 24 hours.</p>
+<ul style="margin:0 0 20px;padding-left:20px">{% for booking in bookings %}<li style="margin:0 0 8px"><b>{{ booking.number }}</b>, {{ booking.service.name }}, {{ booking.date|date:"D j M" }}, {{ booking.slot }}<br>{{ booking.customer.name }}, {{ booking.customer.phone }}</li>{% empty %}<li>Nothing is waiting any more.</li>{% endfor %}</ul>
+<p style="margin:0"><a href="{{ link }}" style="display:inline-block;padding:12px 22px;border-radius:99px;background:#0b2a4a;color:#fff;font-weight:bold;text-decoration:none">Open the bookings</a></p>{% endblock %}

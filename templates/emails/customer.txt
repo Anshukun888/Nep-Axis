@@ -1,0 +1,11 @@
+{% autoescape off %}{{ heading }}
+
+{{ text }}
+
+{% include "emails/details.txt" %}
+See your booking: {{ link }}
+
+{% if business.phone %}Questions? Call {{ business.phone }} and give your booking number.{% else %}Questions? Reply to this email.{% endif %}
+
+Nep-Axis Cleaning Service
+{% endautoescape %}

@@ -1,0 +1,11 @@
+{% autoescape off %}Bookings waiting for your answer
+
+These customers have waited more than 24 hours.
+
+{% for booking in bookings %}{{ booking.number }}, {{ booking.service.name }}, {{ booking.date|date:"D j M" }}, {{ booking.slot }}
+{{ booking.customer.name }}, {{ booking.customer.phone }}
+
+{% empty %}Nothing is waiting any more.
+
+{% endfor %}Open the bookings: {{ link }}
+{% endautoescape %}

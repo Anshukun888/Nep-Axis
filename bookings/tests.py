@@ -15,6 +15,7 @@ from .models import (
     BusinessSettings,
     Customer,
     DayOff,
+    EmailLog,
     Extra,
     Frequency,
     Service,
@@ -192,7 +193,8 @@ class AdminTests(TestCase):
 
     def test_every_page_opens(self):
         DayOff.objects.create(date=date(2030, 12, 25), reason="Christmas")
-        make_booking(price_breakdown=[{"label": "Oven", "amount": "65.00"}])
+        booking = make_booking(price_breakdown=[{"label": "Oven", "amount": "65.00"}])
+        EmailLog.objects.create(booking=booking, kind=EmailLog.Kind.RECEIVED, recipient="test@example.com")
         for model in apps.get_app_config("bookings").get_models():
             if model is BookingExtra:
                 continue  # Edited inside a booking.
@@ -203,7 +205,7 @@ class AdminTests(TestCase):
                 page = self.client.get(reverse(f"admin:bookings_{name}_change", args=[model.objects.first().pk]))
                 self.assertEqual(page.status_code, 200)
                 add_page = self.client.get(reverse(f"admin:bookings_{name}_add"))
-                self.assertEqual(add_page.status_code, 403 if model is BusinessSettings else 200)
+                self.assertEqual(add_page.status_code, 403 if model in (BusinessSettings, EmailLog) else 200)
 
     def test_booking_page_shows_the_price_breakdown(self):
         booking = make_booking(price_breakdown=[{"label": "Oven", "amount": "65.00"}])

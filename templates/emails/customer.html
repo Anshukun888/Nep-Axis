@@ -1,0 +1,6 @@
+{% extends "emails/base.html" %}
+{% block content %}<h1 style="margin:0 0 12px;font-size:26px;line-height:1.2">{{ heading }}</h1>
+<p style="margin:0">{{ text }}</p>
+{% include "emails/details.html" %}
+<p style="margin:0 0 20px"><a href="{{ link }}" style="display:inline-block;padding:12px 22px;border-radius:99px;background:#0b2a4a;color:#fff;font-weight:bold;text-decoration:none">See your booking</a></p>
+<p style="margin:0;font-size:14px">{% if business.phone %}Questions? Call {{ business.phone }} and give your booking number.{% else %}Questions? Reply to this email.{% endif %}</p>{% endblock %}

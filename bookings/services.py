@@ -3,7 +3,8 @@
 from django.db import transaction
 
 from .availability import FULL, OPEN, TOO_LATE, Calendar, day_problem
-from .models import HOUSE_CLEANING_SLUG, Booking, BookingExtra, BusinessSettings, Customer, Suburb
+from .emails import queue_emails, queue_status_email
+from .models import HOUSE_CLEANING_SLUG, Booking, BookingExtra, BusinessSettings, Customer, EmailLog, Suburb
 from .phones import normalise_phone
 from .pricing import work_out_price
 
@@ -77,6 +78,8 @@ def create_booking(data):
 
     booking = Booking.objects.create(
         customer=customer,
+        # The address typed now, which can differ from the saved customer's.
+        contact_email=data["email"].lower(),
         service=service,
         bedrooms=data["bedrooms"],
         bathrooms=data["bathrooms"],
@@ -90,4 +93,18 @@ def create_booking(data):
         staff_notes=notes,
     )
     BookingExtra.objects.bulk_create(BookingExtra(booking=booking, extra=extra) for extra in extras)
+    queue_status_email(booking)
+    queue_emails(booking, EmailLog.Kind.OWNER_NEW)
+    return booking
+
+
+@transaction.atomic
+def answer_booking(pk, status):
+    """Confirm or decline a New booking and email the customer. Returns None if it was already answered."""
+    booking = Booking.objects.select_for_update().get(pk=pk)
+    if booking.status != Booking.Status.NEW:
+        return None
+    booking.status = status
+    booking.save(update_fields=["status", "updated_at"])
+    queue_status_email(booking)
     return booking

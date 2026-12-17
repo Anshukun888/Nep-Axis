@@ -147,6 +147,13 @@ class BusinessSettings(models.Model):
     phone = models.CharField(max_length=30, blank=True, validators=[validate_phone])
     whatsapp_number = models.CharField(max_length=30, blank=True, validators=[validate_phone])
     email = models.EmailField(blank=True)
+    alert_email = models.EmailField(
+        "private alert email",
+        blank=True,
+        help_text="New bookings and reminders go here. Never shown on the website. "
+        "When empty, they go to the Gmail account that sends the emails.",
+    )
+    last_reminder_on = models.DateField(null=True, blank=True, editable=False)
     abn = models.CharField("ABN", max_length=20, blank=True)
     hours = models.TextField("opening hours", blank=True)
 
@@ -213,6 +220,9 @@ class Booking(models.Model):
     # For the customer's private page. Booking numbers are easy to guess, this is not.
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="bookings")
+    contact_email = models.EmailField(
+        blank=True, help_text="Emails about this booking go here. Leave empty to use the customer's email."
+    )
     service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="bookings")
     bedrooms = models.PositiveSmallIntegerField(default=0)
     bathrooms = models.PositiveSmallIntegerField(default=0)
@@ -275,3 +285,37 @@ class BookingExtra(models.Model):
 
     def __str__(self):
         return str(self.extra)
+
+
+class EmailLog(models.Model):
+    """One email, sent or not. See emails.py."""
+
+    class Kind(models.TextChoices):
+        RECEIVED = "received", "Customer: request received"
+        CONFIRMED = "confirmed", "Customer: confirmed"
+        DECLINED = "declined", "Customer: declined"
+        CANCELLED = "cancelled", "Customer: cancelled"
+        OWNER_NEW = "owner_new", "Owner: new booking"
+        REMINDER = "reminder", "Owner: reminder"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Not sent yet"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+
+    # A reminder is about several bookings, so it has none here.
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, null=True, related_name="emails")
+    kind = models.CharField(max_length=10, choices=Kind)
+    recipient = models.EmailField()
+    status = models.CharField(max_length=10, choices=Status, default=Status.PENDING, db_index=True)
+    error = models.TextField(blank=True)
+    created_at = models.DateTimeField("created", auto_now_add=True)
+    claimed_at = models.DateTimeField(null=True, editable=False)
+    sent_at = models.DateTimeField("sent", null=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name = "email"
+
+    def __str__(self):
+        return self.get_kind_display()

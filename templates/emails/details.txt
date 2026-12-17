@@ -1,0 +1,3 @@
+{% load business %}{% autoescape off %}{% for label, value in details %}{{ label }}: {{ value }}
+{% endfor %}{% if booking.total is not None %}Estimated price: {{ booking.total|dollars }}
+{% endif %}{% endautoescape %}

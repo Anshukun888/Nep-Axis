@@ -1,0 +1,7 @@
+{% extends "emails/base.html" %}
+{% block content %}<h1 style="margin:0 0 12px;font-size:26px;line-height:1.2">New booking {{ booking.number }}</h1>
+<p style="margin:0">{% if waiting %}It is waiting for your answer.{% else %}Status: {{ booking.get_status_display }}.{% endif %}</p>
+{% include "emails/details.html" %}
+<p style="margin:0 0 20px">Customer: <b>{{ booking.customer.name }}</b><br>Phone: {{ booking.customer.phone }}<br>Email: {{ booking.contact_email|default:booking.customer.email }}</p>
+{% if booking.staff_notes %}<p style="margin:0 0 20px">{{ booking.staff_notes|linebreaksbr }}</p>{% endif %}
+<p style="margin:0"><a href="{{ link }}" style="display:inline-block;padding:12px 22px;border-radius:99px;background:#0b2a4a;color:#fff;font-weight:bold;text-decoration:none">Open the booking</a></p>{% endblock %}
