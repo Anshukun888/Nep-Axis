@@ -1,0 +1,46 @@
+/* booking-done: the page after sending the booking form */
+#done .g {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+}
+#done .t {
+  display: grid;
+  gap: 18px;
+}
+#done h1 {
+  font-size: clamp(36px, 5vw, 64px);
+}
+#done .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#done .card {
+  background: var(--sun);
+  border-radius: 26px;
+  padding: clamp(22px, 3vw, 36px);
+}
+#done strong {
+  font:
+    500 clamp(44px, 6vw, 72px)/1.1 Onest,
+    system-ui,
+    sans-serif;
+}
+#done dl {
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px 14px;
+  border-top: 2px solid var(--ink);
+  padding-top: 16px;
+}
+#done dd {
+  text-align: right;
+}
+@media (max-width: 860px) {
+  #done .g {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

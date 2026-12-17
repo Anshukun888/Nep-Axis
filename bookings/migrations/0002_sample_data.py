@@ -1,4 +1,4 @@
-"""Loads the sample data from static/js/booking-demo.js. Replace it when the client sends the real details."""
+"""Loads the sample data from the first design. Replace it when the client sends the real details."""
 
 from datetime import time
 

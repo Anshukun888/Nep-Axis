@@ -1,6 +1,6 @@
 # Nep-Axis Cleaning Service website
 
-The finished design, running on Django. Bookings are still a demo: they stay in the visitor's browser.
+The finished design, running on Django. The booking form saves to the database. No emails are sent yet.
 The rest of the build is in `PROMPTS.md`.
 
 ## Run it
@@ -47,7 +47,7 @@ Make a login once, then open http://127.0.0.1:8000/admin/
     static/css/                    One stylesheet for each part of the page
     static/js/showcase.js          Before/after slider and the moving home
     static/js/crew.js              The moving workers
-    static/js/booking-demo.js      Calculator, suburbs, booking form (demo data)
+    static/js/booking.js           Calculator, suburbs, booking form
     static/img/hero/               House photos
     static/img/services/           Home-from-above photos
     static/img/crew/               Workers cut out of the photo

@@ -52,13 +52,21 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "bookings.context_processors.business",
             ],
         },
     },
 ]
 
 # SQLite while building. Phase 7 adds PostgreSQL for the live server.
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+# IMMEDIATE makes SQLite lock at the start of a transaction, so two bookings cannot take the last place.
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
+        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
+    }
+}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -70,6 +78,11 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = "en-au"
 TIME_ZONE = "Australia/Melbourne"
 USE_TZ = True
+
+# Booking requests allowed per hour from one internet connection.
+BOOKINGS_PER_HOUR = 5
+# Set to True only when the live site runs behind a proxy such as Nginx that sets X-Forwarded-For.
+BEHIND_PROXY = os.getenv("BEHIND_PROXY", "False") == "True"
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]

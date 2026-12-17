@@ -1,7 +1,11 @@
+import uuid
+from urllib.parse import quote
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Q
+from django.urls import reverse
 
 from .phones import normalise_phone, validate_phone
 
@@ -135,6 +139,11 @@ class BusinessSettings(models.Model):
         default=False,
         help_text="When off, every booking waits for you to confirm it.",
     )
+    booking_days_ahead = models.PositiveSmallIntegerField(
+        default=90,
+        validators=[MinValueValidator(1), MaxValueValidator(365)],
+        help_text="How many days ahead customers can book on the website.",
+    )
     phone = models.CharField(max_length=30, blank=True, validators=[validate_phone])
     whatsapp_number = models.CharField(max_length=30, blank=True, validators=[validate_phone])
     email = models.EmailField(blank=True)
@@ -155,6 +164,19 @@ class BusinessSettings(models.Model):
     @classmethod
     def load(cls):
         return cls.objects.get_or_create(pk=1)[0]
+
+    @classmethod
+    def lock(cls):
+        """Make other bookings wait until this transaction ends. Use it inside transaction.atomic().
+
+        PostgreSQL locks this row. SQLite locks the whole file when the transaction starts (see settings.py).
+        """
+        cls.load()
+        return cls.objects.select_for_update().get(pk=1)
+
+    def whatsapp_url(self, message):
+        number = normalise_phone(self.whatsapp_number).removeprefix("+")
+        return f"https://wa.me/{number}?text={quote(message)}"
 
 
 class Customer(models.Model):
@@ -184,8 +206,12 @@ class Booking(models.Model):
         CANCELLED = "cancelled", "Cancelled"
         DONE = "done", "Done"
 
+    FREES_PLACE = [Status.DECLINED, Status.CANCELLED]
+
     # Filled in by save(), because it is built from the row's id.
     number = models.CharField(max_length=20, unique=True, null=True, editable=False)
+    # For the customer's private page. Booking numbers are easy to guess, this is not.
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="bookings")
     service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="bookings")
     bedrooms = models.PositiveSmallIntegerField(default=0)
@@ -209,7 +235,7 @@ class Booking(models.Model):
     )
     # A copy of the prices on the day of booking: [{"label": "Oven", "amount": "65.00"}, ...]
     price_breakdown = models.JSONField(default=list, blank=True)
-    total = price_field(null=True, blank=True, help_text="Leave empty until a commercial job is quoted.")
+    total = price_field(null=True, blank=True, help_text="Leave empty to work it out. Commercial jobs stay empty until you quote.")
     status = models.CharField(max_length=10, choices=Status, default=Status.NEW, db_index=True)
     staff_notes = models.TextField(blank=True)
     created_at = models.DateTimeField("created", auto_now_add=True)
@@ -221,6 +247,9 @@ class Booking(models.Model):
 
     def __str__(self):
         return self.number or "New booking"
+
+    def get_absolute_url(self):
+        return reverse("booking_done", args=[self.token])
 
     def clean(self):
         if self.frequency_id and self.service_id and self.service.slug != HOUSE_CLEANING_SLUG:

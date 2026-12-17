@@ -5,35 +5,19 @@
     still = matchMedia("(prefers-reduced-motion:reduce)").matches,
     ease = (p) => p * p * (3 - 2 * p);
   const AR = 2336 / 1760,
-    V = [
-      [
-        "End of lease cleaning",
-        "The whole home: floors, kitchen, bathroom, windows and marks on the walls, ready for the inspection.",
-        [[1, 0.5, 0.5]],
+    // Where the camera goes for each service: zoom, then centre x and y of the picture.
+    WHOLE = [[1, 0.5, 0.5]],
+    VIEWS = {
+      "end-of-lease-cleaning": WHOLE,
+      "house-cleaning": [[2, 0.335, 0.65]],
+      "commercial-cleaning": [[2.15, 0.34, 0.27]],
+      "disinfectant-and-deep-cleaning": [
+        [2.1, 0.66, 0.25],
+        [2, 0.71, 0.68],
       ],
-      [
-        "House cleaning",
-        "Dusting, floors, kitchen and bathroom on a weekly, fortnightly or monthly visit.",
-        [[2, 0.335, 0.65]],
-      ],
-      [
-        "Commercial cleaning",
-        "Desks, floors and shared kitchens, before opening or after close.",
-        [[2.15, 0.34, 0.27]],
-      ],
-      [
-        "Disinfectant and deep cleaning",
-        "A full scrub of the kitchen, bathroom and hard-to-reach spots, then disinfectant on benches, handles, taps and switches.",
-        [
-          [2.1, 0.66, 0.25],
-          [2, 0.71, 0.68],
-        ],
-      ],
-    ];
-  $("list").innerHTML = V.map(
-    (v, i) =>
-      `<button type="button" data-i="${i}" aria-pressed="${!i}"><b>${v[0]}</b><span>${v[1]}</span></button>`,
-  ).join("");
+    };
+  const buttons = [...$("list").children],
+    V = buttons.map((b) => VIEWS[b.dataset.slug] || WHOLE);
   const hero = $("ph"),
     range = $("wipe"),
     setHero = () => hero.style.setProperty("--w", 39 + range.value * 0.6 + "%");
@@ -78,7 +62,7 @@
   const place = () => {
     const W = st.clientWidth,
       H = st.clientHeight,
-      v = V[sel][2][leg],
+      v = (V[sel] || WHOLE)[leg],
       h = Math.max(H, W / AR) * v[0],
       w = h * AR,
       x = Math.min(0, Math.max(W - w, W / 2 - v[1] * w)),
@@ -89,7 +73,7 @@
   const setW = (v) => rm.style.setProperty("--w", v + "%");
   const play = () => {
     const id = ++run,
-      two = V[sel][2].length > 1;
+      two = (V[sel] || WHOLE).length > 1;
     leg = 0;
     place();
     rm.style.setProperty("--d", two ? "180deg" : "90deg");
@@ -118,8 +102,8 @@
   $("list").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    sel = +b.dataset.i;
-    [...$("list").children].forEach((c) => c.setAttribute("aria-pressed", c == b));
+    sel = buttons.indexOf(b);
+    buttons.forEach((c) => c.setAttribute("aria-pressed", c == b));
     play();
   });
   new ResizeObserver(place).observe(st);

@@ -1,9 +1,11 @@
+from django import forms
 from django.contrib import admin, messages
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.html import format_html_join
 
+from .availability import FULL, OPEN, TOO_LATE, Calendar
 from .models import (
     Booking,
     BookingExtra,
@@ -16,6 +18,7 @@ from .models import (
     Suburb,
     TimeSlot,
 )
+from .pricing import work_out_price
 
 admin.site.site_header = "Nep-Axis office"
 admin.site.site_title = "Nep-Axis office"
@@ -89,7 +92,7 @@ class DayOffAdmin(admin.ModelAdmin):
 @admin.register(BusinessSettings)
 class BusinessSettingsAdmin(admin.ModelAdmin):
     fieldsets = [
-        ("Bookings", {"fields": ["teams", "auto_confirm"]}),
+        ("Bookings", {"fields": ["teams", "auto_confirm", "booking_days_ahead"]}),
         ("Contact details", {"fields": ["phone", "whatsapp_number", "email", "abn", "hours"]}),
     ]
 
@@ -124,9 +127,36 @@ class BookingExtraInline(admin.TabularInline):
     extra = 0
 
 
+class BookingAdminForm(forms.ModelForm):
+    """Staff may book any date, such as today, but only where a team is free."""
+
+    PLACE_FIELDS = {"service", "date", "slot"}
+    PROBLEMS = {
+        FULL: "All teams are busy at this time, or the window is switched off.",
+        TOO_LATE: "This job needs more windows than are left in the day. Choose an earlier start.",
+    }
+
+    def clean(self):
+        data = super().clean()
+        service, day, slot, status = (data.get(name) for name in ["service", "date", "slot", "status"])
+        if not (service and day and slot and status) or status in Booking.FREES_PLACE:
+            return data
+        held_before = self.instance.pk and self.initial.get("status") not in Booking.FREES_PLACE
+        if held_before and not self.PLACE_FIELDS & set(self.changed_data):
+            return data
+        BusinessSettings.lock()
+        calendar = Calendar(day, day, ignore_booking=self.instance.pk)
+        if day in calendar.days_off:
+            self.add_error("date", "This is a day off. Remove it from Days off first if you want to work.")
+        elif (state := calendar.status(day, slot, service)) != OPEN:
+            self.add_error("slot", self.PROBLEMS[state])
+        return data
+
+
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ["number", "customer", "service", "suburb", "date", "slot", "total", "status"]
+    form = BookingAdminForm
+    list_display = ["number", "customer", "customer_type", "service", "suburb", "date", "slot", "total", "status"]
     list_filter = ["status", "service", "date"]
     list_select_related = ["customer", "service", "slot"]
     date_hierarchy = "date"
@@ -139,16 +169,46 @@ class BookingAdmin(admin.ModelAdmin):
         "suburb",
     ]
     autocomplete_fields = ["customer"]
-    readonly_fields = ["number", "price_lines", "created_at", "updated_at"]
+    readonly_fields = ["number", "customer_type", "price_lines", "created_at", "updated_at"]
     inlines = [BookingExtraInline]
     actions = ["confirm_bookings", "decline_bookings"]
     fieldsets = [
-        (None, {"fields": ["number", "status", "customer"]}),
+        (None, {"fields": ["number", "status", "customer", "customer_type"]}),
         ("Job", {"fields": ["service", "bedrooms", "bathrooms", "frequency"]}),
         ("When and where", {"fields": ["date", "slot", "suburb", "street_address"]}),
         ("Price", {"fields": ["price_lines", "total"]}),
         ("Office", {"fields": ["staff_notes", "created_at", "updated_at"]}),
     ]
+
+    def get_queryset(self, request):
+        earlier = Booking.objects.filter(customer=OuterRef("customer"), pk__lt=OuterRef("pk"))
+        return super().get_queryset(request).annotate(returning=Exists(earlier))
+
+    @admin.display(description="customer type")
+    def customer_type(self, booking):
+        if not booking.pk:
+            return "-"
+        return "Existing customer" if booking.returning else "New customer"
+
+    def save_related(self, request, form, formsets, change):
+        """Work out the price once the extras are saved, when the total was left empty."""
+        super().save_related(request, form, formsets, change)
+        booking = form.instance
+        if booking.total is None:
+            if not booking.service.has_online_price:
+                return
+            booking.price_breakdown, booking.total = work_out_price(
+                booking.service,
+                booking.bedrooms,
+                booking.bathrooms,
+                booking.extras.order_by("pk"),
+                booking.frequency,
+            )
+        elif "total" in form.changed_data:
+            booking.price_breakdown = [{"label": "Price set by the office", "amount": str(booking.total)}]
+        else:
+            return
+        booking.save(update_fields=["price_breakdown", "total", "updated_at"])
 
     @admin.display(description="price breakdown")
     def price_lines(self, booking):

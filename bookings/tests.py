@@ -68,7 +68,7 @@ class PhoneTests(SimpleTestCase):
 
 
 class SampleDataTests(TestCase):
-    """The database must hold the same numbers as static/js/booking-demo.js."""
+    """The database starts with the numbers from the approved design."""
 
     def test_services(self):
         rows = Service.objects.values_list(

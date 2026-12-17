@@ -1,2 +1,11 @@
 <section id="book" class="band"><div class="in g"><div class="t"><h2>Book your clean</h2><p id="sum"></p><p>The price comes from the calculator above. Change it there and it updates here.</p></div>
-<form id="bf"><label for="fn">Full name<input id="fn" required autocomplete="name"></label><label for="fp">Phone<input id="fp" type="tel" required autocomplete="tel"></label><label for="fe">Email<input id="fe" type="email" required autocomplete="email"></label><label for="fs">Suburb<input id="fs" required></label><label for="fd">Day<input id="fd" type="date" required></label><label for="ft">Arrival window<select id="ft"><option>7 am to 10 am<option>10 am to 1 pm<option>1 pm to 4 pm</select></label><button class="btn w">Request this booking</button><p class="w" id="full" role="status"></p><p class="w" id="ok" role="status"></p></form></div></section>
+<form id="bf" method="post" action="{% url 'book' %}#book" data-availability="{% url 'availability' %}">{% csrf_token %}{{ form.bedrooms }}{{ form.bathrooms }}
+{% if form.errors %}<div class="w err" role="alert">{% if form.non_field_errors %}{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}{% else %}<p>Please check the answers marked below.</p>{% endif %}{% for field in form %}{% if field.name in "service bedrooms bathrooms frequency extras" %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endif %}{% endfor %}</div>{% endif %}
+{% include "website/sections/booking_field.html" with field=form.name %}
+{% include "website/sections/booking_field.html" with field=form.phone %}
+{% include "website/sections/booking_field.html" with field=form.email %}
+{% include "website/sections/booking_field.html" with field=form.suburb %}
+{% include "website/sections/booking_field.html" with field=form.date %}
+{% include "website/sections/booking_field.html" with field=form.slot %}
+<div class="trap" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
+<button class="btn w">Request this booking</button><p class="w" id="full" role="status"></p></form></div></section>

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load business %}
+{% block title %}Booking {{ booking.number }}, Nep-Axis Cleaning Service{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<main id="done" class="band"><div class="in g"><div class="t">
+{% if booking.status == "new" %}<h1>We have your request</h1><p>The office will check it and get back to you. Your time is held while you wait.</p>
+{% elif booking.status == "confirmed" %}<h1>Your booking is confirmed</h1><p>We will see you on the day. The office will ask you for the street address.</p>
+{% elif booking.status == "done" %}<h1>This job is done</h1><p>Thank you for booking with us.</p>
+{% elif booking.status == "cancelled" %}<h1>This booking is cancelled</h1><p>Contact us if you would like another time.</p>
+{% else %}<h1>We cannot take this booking</h1><p>Contact us and we will look for another time.</p>{% endif %}
+<p>Keep your booking number. You will need it if you contact us.</p>
+<div class="row">{% if business.whatsapp_number %}{% with "Hi Nep-Axis, my booking number is "|add:booking.number as message %}<a class="btn" href="{{ business|whatsapp:message }}">Message us on WhatsApp</a>{% endwith %}{% endif %}<a class="btn alt" href="{% url 'home' %}">Back to the website</a></div>
+{% if business.phone %}<p>Questions? Call {{ business.phone }}.</p>{% endif %}
+</div>
+<div class="card"><p>Booking number</p><strong>{{ booking.number }}</strong><dl>
+<dt>Service</dt><dd>{{ booking.service.name }}</dd>
+<dt>Day</dt><dd>{{ booking.date|date:"D j M Y" }}</dd>
+<dt>Arrival window</dt><dd>{{ booking.slot }}</dd>
+<dt>Suburb</dt><dd>{{ booking.suburb }}</dd>
+{% for line in booking.price_breakdown %}<dt>{{ line.label }}</dt><dd>{{ line.amount|dollars }}</dd>{% endfor %}
+{% if booking.total is not None %}<dt>Estimated price</dt><dd>{{ booking.total|dollars }}</dd>{% endif %}</dl></div></div></main>
+{% endblock %}
