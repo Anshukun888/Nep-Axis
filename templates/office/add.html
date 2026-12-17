@@ -1,0 +1,10 @@
+{% extends "office/base.html" %}
+{% load static %}
+{% block title %}Add a booking, Nep-Axis office{% endblock %}
+{% block office %}<h1>Add a booking</h1>
+<form method="post" id="add" class="stack" data-availability="{% url 'availability' %}">{% csrf_token %}
+{% if form.errors %}<p class="err" role="alert">Please check the answers marked below.</p>{% endif %}
+<div class="pairs">{% for field in form %}{% if field.name == "extras" %}<fieldset><legend>Extras</legend><div class="opts">{% for option in field %}<label>{{ option.tag }}<i>{{ option.choice_label }}</i></label>{% endfor %}</div>{% if field.errors %}<span class="err">{{ field.errors|join:" " }}</span>{% endif %}</fieldset>{% elif field.name == "confirmed" %}<label class="tick">{{ field }}{{ field.label }}</label>{% else %}{% include "office/field.html" %}{% endif %}{% if field.name == "slot" %}<p id="full" role="status"></p>{% endif %}{% endfor %}</div>
+<button class="btn">Save booking</button></form>{% endblock %}
+{% block scripts %}<script src="{% static 'js/slots.js' %}"></script>
+<script src="{% static 'js/office-add.js' %}"></script>{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Office, Nep-Axis{% endblock %}
+{% block head %}<meta name="robots" content="noindex">
+  <link rel="stylesheet" href="{% static 'css/office.css' %}">{% endblock %}
+{% block header %}<header><div class="in"><a class="logo" href="{% url 'office_home' %}"><svg aria-hidden="true"><use href="#mark"/></svg>Office</a>
+{% if user.is_staff %}<nav aria-label="Office">{% url 'office_home' as home_url %}{% url 'office_add' as add_url %}{% url 'office_charts' as charts_url %}<a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>Jobs</a>{% if perms.bookings.add_booking %}<a href="{{ add_url }}"{% if request.path == add_url %} aria-current="page"{% endif %}>Add booking</a>{% endif %}{% if user.is_superuser %}<a href="{{ charts_url }}"{% if request.path == charts_url %} aria-current="page"{% endif %}>Charts</a>{% endif %}<form method="post" action="{% url 'office_logout' %}">{% csrf_token %}<button>Log out</button></form></nav>{% endif %}</div></header>{% endblock %}
+{% block content %}<main id="office" class="band"><div class="in">
+{% if messages %}<div class="messages" role="status">{% for message in messages %}<p class="{{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+{% block office %}{% endblock %}
+</div></main>{% endblock %}
+{% block footer %}{% endblock %}

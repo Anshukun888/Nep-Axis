@@ -1,8 +1,9 @@
 from django import forms
 from django.contrib import admin, messages
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
 from .availability import FULL, OPEN, TOO_LATE, Calendar
@@ -20,8 +21,8 @@ from .models import (
     Suburb,
     TimeSlot,
 )
-from .pricing import work_out_price
-from .services import answer_booking
+from .pricing import office_price, work_out_price
+from .services import change_status
 
 admin.site.site_header = "Nep-Axis office"
 admin.site.site_title = "Nep-Axis office"
@@ -143,6 +144,9 @@ class BookingAdminForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         service, day, slot, status = (data.get(name) for name in ["service", "date", "slot", "status"])
+        if status == Booking.Status.DONE and day and day > timezone.localdate():
+            self.add_error("status", "This job is still to come. Mark it as done on the day.")
+            return data
         if not (service and day and slot and status) or status in Booking.FREES_PLACE:
             return data
         held_before = self.instance.pk and self.initial.get("status") not in Booking.FREES_PLACE
@@ -185,8 +189,7 @@ class BookingAdmin(admin.ModelAdmin):
     ]
 
     def get_queryset(self, request):
-        earlier = Booking.objects.filter(customer=OuterRef("customer"), pk__lt=OuterRef("pk"))
-        return super().get_queryset(request).annotate(returning=Exists(earlier))
+        return super().get_queryset(request).with_returning()
 
     @admin.display(description="customer type")
     def customer_type(self, booking):
@@ -229,7 +232,7 @@ class BookingAdmin(admin.ModelAdmin):
                 booking.frequency,
             )
         elif "total" in form.changed_data:
-            booking.price_breakdown = [{"label": "Price set by the office", "amount": str(booking.total)}]
+            booking.price_breakdown = office_price(booking.total)
         else:
             return
         booking.save(update_fields=["price_breakdown", "total", "updated_at"])
@@ -257,7 +260,7 @@ class BookingAdmin(admin.ModelAdmin):
     def _answer(self, request, queryset, status):
         """Answer the New bookings only, so a finished or cancelled job is never reopened by mistake."""
         selected = queryset.count()
-        answered = [answer_booking(pk, status) for pk in queryset.values_list("pk", flat=True)]
+        answered = [change_status(pk, status) for pk in queryset.values_list("pk", flat=True)]
         waiting = [booking for booking in answered if booking]
         for booking in waiting:
             self.log_change(request, booking, f"Status changed to {status.label}.")

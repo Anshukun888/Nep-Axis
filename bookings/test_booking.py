@@ -325,9 +325,10 @@ class PageTests(BookingTestCase):
         page = self.client.get(reverse("home"))
         self.assertNotContains(page, "#office")
         self.assertNotContains(page, "Open bookings")
-        self.assertContains(page, reverse("admin:bookings_booking_changelist"))
+        self.assertContains(page, reverse("office_home"))
 
     def test_whatsapp_button_shows_only_with_a_number(self):
+        self.change_settings(whatsapp_number="")
         booking = self.add_booking()
         self.assertNotContains(self.client.get(booking.get_absolute_url()), "Message us on WhatsApp")
         self.change_settings(whatsapp_number="0400 000 000")

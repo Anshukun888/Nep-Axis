@@ -45,8 +45,7 @@ The design is finished and approved. The work left is the backend and the extra 
 - The photos are AI-made. Do not label them as the real team or real jobs.
 
 ## Still sample data (replace when the client sends the real details)
-Prices, the 17 suburbs, opening hours, phone (03) 5550 0142, hello@nepaxis.example,
-WhatsApp number (missing), ABN (missing), number of teams (assumed 2), the logo (draft).
+Prices, the 17 suburbs, opening hours, phone (03) 5550 0142, ABN (missing), number of teams (assumed 2), the logo (draft).
 
 ## How to work
 - Do one phase of `PROMPTS.md` at a time. Show a short plan before changing many files.

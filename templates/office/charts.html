@@ -1,0 +1,12 @@
+{% extends "office/base.html" %}
+{% load static business %}
+{% block title %}Charts, Nep-Axis office{% endblock %}
+{% block office %}<h1>Charts</h1>
+{{ chart_data|json_script:"chart-data" }}
+<div class="charts">{% for chart in charts %}<section class="chart"><h2>{{ chart.title }}</h2><p class="note">{{ chart.note }}</p>
+{% if chart.has_data %}<div class="plot"><canvas data-chart="{{ chart.key }}" role="img" aria-label="{{ chart.title }}. The numbers are in the table below."></canvas></div>
+<details><summary>Show the numbers</summary><table><thead><tr><th scope="col">{% if chart.key == "services" %}Service{% elif chart.key == "suburbs" %}Suburb{% else %}Month{% endif %}</th>{% for name in chart.names %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead><tbody>{% for label, values in chart.rows %}<tr><th scope="row">{{ label }}</th>{% for value in values %}<td>{% if chart.money %}{{ value|dollars }}{% else %}{{ value }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></details>
+{% elif chart.money %}<p class="empty">No income yet. It shows here after you mark a job as done.</p>
+{% else %}<p class="empty">Nothing to show yet. This chart starts with your first booking.</p>{% endif %}</section>{% endfor %}</div>{% endblock %}
+{% block scripts %}<script src="{% static 'js/vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/office-charts.js' %}"></script>{% endblock %}

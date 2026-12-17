@@ -1,13 +1,12 @@
 import uuid
-from urllib.parse import quote
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.urls import reverse
 
-from .phones import normalise_phone, validate_phone
+from .phones import call_link, normalise_phone, validate_phone, whatsapp_link
 
 # House cleaning has its own rules: repeat discounts and automatic confirmation.
 HOUSE_CLEANING_SLUG = "house-cleaning"
@@ -182,11 +181,10 @@ class BusinessSettings(models.Model):
         return cls.objects.select_for_update().get(pk=1)
 
     def call_url(self):
-        return f"tel:{normalise_phone(self.phone)}"
+        return call_link(self.phone)
 
     def whatsapp_url(self, message):
-        number = normalise_phone(self.whatsapp_number).removeprefix("+")
-        return f"https://wa.me/{number}?text={quote(message)}"
+        return whatsapp_link(self.whatsapp_number, message)
 
 
 class Customer(models.Model):
@@ -207,6 +205,16 @@ class Customer(models.Model):
         self.email = self.email.strip().lower()
         super().save(*args, **kwargs)
 
+    def call_url(self):
+        return call_link(self.phone)
+
+
+class BookingQuerySet(models.QuerySet):
+    def with_returning(self):
+        """Adds booking.returning: True when the customer booked before. For staff only."""
+        earlier = Booking.objects.filter(customer=OuterRef("customer"), pk__lt=OuterRef("pk"))
+        return self.annotate(returning=Exists(earlier))
+
 
 class Booking(models.Model):
     class Status(models.TextChoices):
@@ -217,6 +225,8 @@ class Booking(models.Model):
         DONE = "done", "Done"
 
     FREES_PLACE = [Status.DECLINED, Status.CANCELLED]
+
+    objects = BookingQuerySet.as_manager()
 
     # Filled in by save(), because it is built from the row's id.
     number = models.CharField(max_length=20, unique=True, null=True, editable=False)
@@ -260,6 +270,9 @@ class Booking(models.Model):
 
     def __str__(self):
         return self.number or "New booking"
+
+    def customer_whatsapp_url(self):
+        return whatsapp_link(self.customer.phone, f"Hi, this is Nep-Axis about your booking {self.number}.")
 
     def get_absolute_url(self):
         return reverse("booking_done", args=[self.token])

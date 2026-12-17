@@ -30,9 +30,9 @@ Mac or Linux:
 
 Open http://127.0.0.1:8000
 
-## Owner admin
+## Office and admin
 
-Fill in ADMIN_* and STAFF_* in `.env`, make the logins once, then open http://127.0.0.1:8000/admin/
+Fill in ADMIN_* and STAFF_* in `.env`, make the logins once, then open http://127.0.0.1:8000/office/
 
     python manage.py create_logins
 
@@ -47,6 +47,7 @@ Add `--reset-passwords` to set the logins back to the passwords in `.env`.
 
     config/                        Django settings and main URLs
     website/                       App that shows the public pages
+    office/                        Private pages for the owner and staff, at /office/
     bookings/                      Database for bookings, prices and settings, and the owner admin
     templates/base.html            Page frame: head, header, footer
     templates/partials/            Header, footer, logo

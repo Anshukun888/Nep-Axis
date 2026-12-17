@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "website",
     "bookings",
+    "office",
 ]
 
 MIDDLEWARE = [
@@ -99,6 +100,10 @@ SITE_URL = (os.getenv("SITE_URL") or "http://127.0.0.1:8000").rstrip("/")
 BOOKINGS_PER_HOUR = 5
 # Set to True only when the live site runs behind a proxy such as Nginx that sets X-Forwarded-For.
 BEHIND_PROXY = os.getenv("BEHIND_PROXY", "False") == "True"
+
+LOGIN_URL = "office_login"
+LOGIN_REDIRECT_URL = "office_home"
+LOGOUT_REDIRECT_URL = "office_login"
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]

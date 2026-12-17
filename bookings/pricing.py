@@ -9,6 +9,11 @@ def count(number, word):
     return f"{number} {word}{'' if number == 1 else 's'}"
 
 
+def office_price(total):
+    """The breakdown when staff type the price themselves."""
+    return [{"label": "Price set by the office", "amount": str(total)}]
+
+
 def work_out_price(service, bedrooms, bathrooms, extras=(), frequency=None):
     """Return (breakdown, total). The breakdown is stored on the booking as it is."""
     lines = [

@@ -1,0 +1,24 @@
+{% extends "office/base.html" %}
+{% load business %}
+{% block title %}{{ booking.number }}, Nep-Axis office{% endblock %}
+{% block office %}<h1>{{ booking.number }} <span class="tag {{ booking.status }}">{{ booking.get_status_display }}</span></h1>
+{% include "office/actions.html" %}
+<div class="cols"><section><h2>Job</h2><dl>
+<dt>Day</dt><dd>{{ booking.date|date:"l j F Y" }}</dd>
+<dt>Arrival window</dt><dd>{{ booking.slot }}</dd>
+<dt>Service</dt><dd>{{ booking.service.name }}</dd>
+{% if booking.bedrooms or booking.bathrooms %}<dt>Rooms</dt><dd>{{ booking.bedrooms }} bed, {{ booking.bathrooms }} bath</dd>{% endif %}
+{% with extras=booking.extras.all %}{% if extras %}<dt>Extras</dt><dd>{{ extras|join:", " }}</dd>{% endif %}{% endwith %}
+{% if booking.frequency %}<dt>How often</dt><dd>{{ booking.frequency }}</dd>{% endif %}
+<dt>Suburb</dt><dd>{{ booking.suburb }}</dd>
+{% for line in booking.price_breakdown %}<dt>{{ line.label }}</dt><dd>{{ line.amount|dollars }}</dd>{% endfor %}
+<dt>Total</dt><dd>{% if booking.total is not None %}{{ booking.total|dollars }}{% else %}No price yet{% endif %}</dd></dl></section>
+<section><h2>Customer</h2><p><b>{{ booking.customer.name }}</b> <span class="tag">{{ booking.returning|yesno:"Existing customer,New customer" }}</span></p>
+<p>{{ booking.customer.phone }}{% with email=booking.contact_email|default:booking.customer.email %}{% if email %}<br>{{ email }}{% endif %}{% endwith %}</p>
+<div class="actions"><a class="btn" href="{{ booking.customer_whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a><a class="btn alt" href="{{ booking.customer.call_url }}">Call</a></div>
+<h3>Other bookings</h3>{% if history %}<ul class="plain">{% for old in history %}<li><a href="{% url 'office_booking' old.pk %}">{{ old.number }}</a>, {{ old.date|date:"j M Y" }}, {{ old.service.name }}, {{ old.get_status_display }}</li>{% endfor %}</ul>{% else %}<p class="empty">This is their only booking.</p>{% endif %}
+<h3>Emails</h3>{% if emails %}<ul class="plain">{% for email in emails %}<li>{{ email.get_kind_display }}: {{ email.get_status_display }}</li>{% endfor %}</ul>{% else %}<p class="empty">No emails yet.</p>{% endif %}</section></div>
+<section><h2>Address and notes</h2>{% if perms.bookings.change_booking %}<form method="post" class="stack narrow">{% csrf_token %}
+{% include "office/field.html" with field=form.street_address %}{% include "office/field.html" with field=form.staff_notes %}
+<button class="btn">Save</button></form>{% else %}<p>{{ booking.street_address|default:"No address yet" }}</p><p>{{ booking.staff_notes|linebreaksbr }}</p>{% endif %}
+<p><a href="{% url 'admin:bookings_booking_change' booking.pk %}">Change the day, service or price</a></p></section>{% endblock %}

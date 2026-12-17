@@ -112,7 +112,8 @@ class SampleDataTests(TestCase):
         settings_row = BusinessSettings.objects.get()
         self.assertEqual(settings_row.teams, 2)
         self.assertFalse(settings_row.auto_confirm)
-        self.assertEqual(settings_row.whatsapp_number, "")
+        self.assertEqual(settings_row.whatsapp_url("Hi"), "https://wa.me/61411596701?text=Hi")
+        self.assertEqual(settings_row.email, "Nepaxis063@gmail.com")
         self.assertEqual(settings_row.abn, "")
 
     def test_no_made_up_customers(self):

@@ -1,0 +1,9 @@
+{% extends "office/base.html" %}
+{% block title %}Staff login, Nep-Axis{% endblock %}
+{% block office %}<div class="narrow"><h1>Staff login</h1>
+<form method="post" class="stack">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+{% for error in form.non_field_errors %}<p class="err" role="alert">{{ error }}</p>{% endfor %}
+{% include "office/field.html" with field=form.username %}
+{% include "office/field.html" with field=form.password %}
+<button class="btn">Log in</button></form>
+<p><a href="{% url 'home' %}">Back to the website</a></p></div>{% endblock %}

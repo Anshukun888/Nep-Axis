@@ -1,0 +1,6 @@
+{% extends "office/base.html" %}
+{% block title %}{{ question }} Nep-Axis office{% endblock %}
+{% block office %}<div class="narrow"><h1>{{ question }}</h1>
+<p><b>{{ booking.number }}</b>, {{ booking.customer.name }}<br>{{ booking.service.name }}, {{ booking.date|date:"l j F" }}, {{ booking.slot }}</p>
+<p>{% if booking.contact_email or booking.customer.email %}The customer gets an email straight away. {% endif %}You cannot undo this here.</p>
+<div class="actions"><form method="post">{% csrf_token %}<input type="hidden" name="back" value="home"><button class="btn">{{ question|cut:"?" }}</button></form><a class="btn alt" href="{% url 'office_booking' booking.pk %}">Go back</a></div></div>{% endblock %}

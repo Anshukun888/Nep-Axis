@@ -59,7 +59,7 @@ class PublicBookingEmailTests(EmailTestCase):
         self.assertIn(f"https://site.example{booking.get_absolute_url()}", customer.body)
         self.assertIn(booking.number, owner.subject)
         self.assertIn("0400 000 000", owner.body)
-        self.assertIn(f"https://site.example/admin/bookings/booking/{booking.pk}/change/", owner.body)
+        self.assertIn(f"https://site.example/office/booking/{booking.pk}/", owner.body)
         self.assertEqual(set(EmailLog.objects.values_list("status", flat=True)), {"sent"})
 
     def test_auto_confirmed_booking_gets_one_confirmed_email(self):
@@ -192,7 +192,12 @@ class AdminEmailTests(EmailTestCase):
     def test_done_sends_nothing(self):
         booking = self.save()
         mail.outbox.clear()
-        self.save(booking, status="done")
+        with self.assertRaises(AssertionError):
+            self.save(booking, status="done")  # The job is still to come.
+        Booking.objects.update(date=timezone.localdate())
+        self.save(booking, status="done", date=timezone.localdate().isoformat())
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, "done")
         self.assertEqual(mail.outbox, [])
 
     def test_customer_without_email_is_skipped_and_staff_are_told(self):

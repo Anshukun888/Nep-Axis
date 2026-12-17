@@ -1,0 +1,56 @@
+/* promises: the "What you can expect from us" section */
+#expect ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#expect .cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(30px, 4vw, 48px) clamp(24px, 5vw, 72px);
+  margin-top: 40px;
+}
+#expect .cards > li {
+  border-top: 2px solid var(--ink);
+  padding-top: 20px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+#expect .cards ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  font-weight: 600;
+  font-size: 15px;
+}
+#expect .cards ul li {
+  position: relative;
+  padding-left: 26px;
+}
+#expect .cards ul li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--sun);
+}
+#expect .cards ul li::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+@media (max-width: 860px) {
+  #expect .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

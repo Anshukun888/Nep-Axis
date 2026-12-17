@@ -1,12 +1,13 @@
-"""Saves a booking from the public form, following the booking rules in CLAUDE.md."""
+"""Saves and answers bookings, following the booking rules in CLAUDE.md."""
 
 from django.db import transaction
+from django.utils import timezone
 
 from .availability import FULL, OPEN, TOO_LATE, Calendar, day_problem
 from .emails import queue_emails, queue_status_email
 from .models import HOUSE_CLEANING_SLUG, Booking, BookingExtra, BusinessSettings, Customer, EmailLog, Suburb
 from .phones import normalise_phone
-from .pricing import work_out_price
+from .pricing import office_price, work_out_price
 
 SLOT_PROBLEMS = {
     FULL: "Sorry, this time has just been taken. Please choose another one.",
@@ -42,14 +43,17 @@ def different_details(customer, typed):
         notes.append(f"Name: {typed['name']}")
     if normalise_phone(typed["phone"]) != customer.phone_normalised:
         notes.append(f"Phone: {typed['phone']}")
-    if typed["email"].lower() != customer.email:
+    if typed["email"] and typed["email"].lower() != customer.email:
         notes.append(f"Email: {typed['email']}")
     return "Typed on the booking form, different from the saved customer:\n" + "\n".join(notes) if notes else ""
 
 
 @transaction.atomic
-def create_booking(data):
-    """Check the place again and save, one booking at a time, so two people cannot take the last place."""
+def create_booking(data, *, by_staff=False):
+    """Check the place again and save, one booking at a time, so two people cannot take the last place.
+
+    Staff bookings can also carry an address, notes, a typed price and a confirmed status.
+    """
     settings_row = BusinessSettings.lock()
     service, day, slot = data["service"], data["date"], data["slot"]
 
@@ -66,7 +70,7 @@ def create_booking(data):
         customer = Customer.objects.create(name=data["name"], phone=data["phone"], email=data["email"])
 
     suburb = Suburb.objects.filter(active=True, name__iexact=data["suburb"]).first()
-    auto_confirm = (
+    confirmed = data["confirmed"] if by_staff else (
         service.slug == HOUSE_CLEANING_SLUG
         and service.can_auto_confirm
         and settings_row.auto_confirm
@@ -74,7 +78,13 @@ def create_booking(data):
     )
     frequency = data["frequency"] if service.slug == HOUSE_CLEANING_SLUG else None
     extras = list(data["extras"])
-    breakdown, total = work_out_price(service, data["bedrooms"], data["bathrooms"], extras, frequency)
+    breakdown, total = [], None
+    if by_staff and data["total"] is not None:
+        breakdown, total = office_price(data["total"]), data["total"]
+    elif service.has_online_price:
+        breakdown, total = work_out_price(service, data["bedrooms"], data["bathrooms"], extras, frequency)
+    if by_staff:
+        notes = "\n\n".join(filter(None, [data["staff_notes"], notes]))
 
     booking = Booking.objects.create(
         customer=customer,
@@ -85,24 +95,41 @@ def create_booking(data):
         bathrooms=data["bathrooms"],
         frequency=frequency,
         suburb=suburb.name if suburb else data["suburb"],
+        street_address=data["street_address"] if by_staff else "",
         date=day,
         slot=slot,
         price_breakdown=breakdown,
         total=total,
-        status=Booking.Status.CONFIRMED if auto_confirm else Booking.Status.NEW,
+        status=Booking.Status.CONFIRMED if confirmed else Booking.Status.NEW,
         staff_notes=notes,
     )
     BookingExtra.objects.bulk_create(BookingExtra(booking=booking, extra=extra) for extra in extras)
     queue_status_email(booking)
-    queue_emails(booking, EmailLog.Kind.OWNER_NEW)
+    if not by_staff:
+        queue_emails(booking, EmailLog.Kind.OWNER_NEW)
     return booking
 
 
+# Which status a booking must have before it can move to the next one.
+ALLOWED_FROM = {
+    Booking.Status.CONFIRMED: [Booking.Status.NEW],
+    Booking.Status.DECLINED: [Booking.Status.NEW],
+    Booking.Status.CANCELLED: [Booking.Status.NEW, Booking.Status.CONFIRMED],
+    Booking.Status.DONE: [Booking.Status.CONFIRMED],
+}
+
+
+def can_change(booking, status):
+    if status == Booking.Status.DONE and booking.date > timezone.localdate():
+        return False  # A future job would count as income too early.
+    return booking.status in ALLOWED_FROM.get(status, [])
+
+
 @transaction.atomic
-def answer_booking(pk, status):
-    """Confirm or decline a New booking and email the customer. Returns None if it was already answered."""
+def change_status(pk, status):
+    """Move a booking to a new status and email the customer. Returns None when that is not possible."""
     booking = Booking.objects.select_for_update().get(pk=pk)
-    if booking.status != Booking.Status.NEW:
+    if not can_change(booking, status):
         return None
     booking.status = status
     booking.save(update_fields=["status", "updated_at"])

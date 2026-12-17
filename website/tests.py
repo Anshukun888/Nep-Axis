@@ -5,12 +5,25 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.test import TestCase
 
+from .models import Promise
+
 
 class HomePageTests(TestCase):
     def test_home_page_loads(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Nep-Axis")
+
+
+class PromiseTests(TestCase):
+    def test_only_switched_on_promises_show(self):
+        page = self.client.get("/")
+        self.assertContains(page, "A checklist for every room")
+        self.assertNotContains(page, "insured")
+        Promise.objects.update(active=True)
+        self.assertContains(self.client.get("/"), "insured")
+        Promise.objects.update(active=False)
+        self.assertNotContains(self.client.get("/"), "What you can expect")
 
 
 class StylesheetTests(TestCase):

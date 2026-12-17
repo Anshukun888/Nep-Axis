@@ -1,0 +1,75 @@
+from django import forms
+
+from bookings.forms import BookingForm
+from bookings.models import Booking, Extra, Frequency, Service
+
+
+class StaffBookingForm(BookingForm):
+    """A phone booking. The same rules as the public form, with a few more things staff can fill in."""
+
+    service = forms.ModelChoiceField(Service.objects.none(), to_field_name="slug", empty_label=None)
+    bedrooms = forms.IntegerField(min_value=0, max_value=20, initial=2)
+    bathrooms = forms.IntegerField(min_value=0, max_value=20, initial=1)
+    frequency = forms.ModelChoiceField(
+        Frequency.objects.none(), label="How often (house cleaning only)", required=False, empty_label=None
+    )
+    extras = forms.ModelMultipleChoiceField(
+        Extra.objects.none(), required=False, widget=forms.CheckboxSelectMultiple
+    )
+    email = forms.EmailField(label="Email (optional)", required=False)
+    street_address = forms.CharField(label="Street address (optional)", max_length=200, required=False)
+    total = forms.DecimalField(
+        label="Price in dollars (leave empty to work it out)",
+        min_value=0,
+        max_digits=8,
+        decimal_places=2,
+        required=False,
+    )
+    staff_notes = forms.CharField(
+        label="Staff notes (optional)", required=False, widget=forms.Textarea({"rows": 3})
+    )
+    confirmed = forms.BooleanField(label="Confirm this booking now", required=False, initial=True)
+    website = None  # The spam trap is for the public form.
+
+    field_order = [
+        "name",
+        "phone",
+        "email",
+        "service",
+        "bedrooms",
+        "bathrooms",
+        "frequency",
+        "extras",
+        "date",
+        "slot",
+        "suburb",
+        "street_address",
+        "total",
+        "staff_notes",
+        "confirmed",
+    ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Staff can also book commercial jobs, which have no online price.
+        self.fields["service"].queryset = Service.objects.filter(active=True)
+        # The customer's details are not the ones saved in the staff member's browser.
+        for name in ["name", "phone", "email"]:
+            self.fields[name].widget.attrs["autocomplete"] = "off"
+        if not self.is_bound:
+            self.initial["extras"] = []
+
+    def clean(self):
+        data = super().clean()
+        service = data.get("service")
+        if service and not service.has_online_price:
+            data["bedrooms"] = data["bathrooms"] = 0
+        return data
+
+
+class StaffDetailsForm(forms.ModelForm):
+    class Meta:
+        model = Booking
+        fields = ["street_address", "staff_notes"]
+        widgets = {"staff_notes": forms.Textarea({"rows": 5})}
+        help_texts = {"street_address": ""}

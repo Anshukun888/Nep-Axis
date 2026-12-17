@@ -1,6 +1,7 @@
 """Australian phone numbers in one standard form, so the same number always matches."""
 
 import re
+from urllib.parse import quote
 
 from django.core.exceptions import ValidationError
 
@@ -34,3 +35,11 @@ def validate_phone(value):
         valid = 8 <= len(number) - 1 <= 15
     if not valid:
         raise ValidationError("Enter a full phone number, for example 0412 345 678.")
+
+
+def call_link(phone):
+    return f"tel:{normalise_phone(phone)}"
+
+
+def whatsapp_link(phone, message):
+    return f"https://wa.me/{normalise_phone(phone).removeprefix('+')}?text={quote(message)}"

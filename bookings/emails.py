@@ -133,13 +133,13 @@ def build(log, connection):
     elif log.kind == Kind.OWNER_NEW:
         waiting = log.booking.status == Booking.Status.NEW
         subject = f"New booking {log.booking.number}" + (" is waiting for your answer" if waiting else "")
-        path = reverse("admin:bookings_booking_change", args=[log.booking.pk])
+        path = reverse("office_booking", args=[log.booking.pk])
         context |= {"waiting": waiting, "link": full_url(path)}
         template = "owner_new"
     else:
         bookings = list(waiting_bookings())
         subject = f"Bookings waiting for your answer: {len(bookings)}"
-        path = reverse("admin:bookings_booking_changelist") + "?status__exact=new"
+        path = reverse("office_home")
         context |= {"bookings": bookings, "link": full_url(path)}
         template = "reminder"
     message = EmailMultiAlternatives(

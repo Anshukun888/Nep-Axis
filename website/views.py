@@ -7,9 +7,11 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from bookings.availability import Calendar, day_problem, next_open_day, short_date
-from bookings.forms import MAX_BATHROOMS, MAX_BEDROOMS, BookingForm, bookable_services
+from bookings.forms import MAX_BATHROOMS, MAX_BEDROOMS, BookingForm
 from bookings.models import HOUSE_CLEANING_SLUG, Booking, BusinessSettings, Service, Suburb
 from bookings.services import BookingProblem, create_booking
+
+from .models import Promise
 
 
 def show_home(request, form, status=200):
@@ -44,6 +46,7 @@ def show_home(request, form, status=200):
         "form": form,
         "page_data": page_data,
         "suburbs": suburbs,
+        "promises": Promise.objects.filter(active=True),
         "service_list": list(Service.objects.filter(active=True).values("slug", "name", "description")),
     }
     return render(request, "website/home.html", context, status=status)
@@ -90,8 +93,8 @@ def book(request):
 @never_cache
 @require_GET
 def availability(request):
-    """Arrival windows for one day and service, for the booking form."""
-    service = bookable_services().filter(slug=request.GET.get("service", "")).first()
+    """Arrival windows for one day and service, for the booking forms."""
+    service = Service.objects.filter(active=True, slug=request.GET.get("service", "")).first()
     try:
         day = parse_date(request.GET.get("date", ""))
     except ValueError:

@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="{% static 'css/services.css' %}">
   <link rel="stylesheet" href="{% static 'css/price.css' %}">
   <link rel="stylesheet" href="{% static 'css/steps-suburbs.css' %}">
+  <link rel="stylesheet" href="{% static 'css/promises.css' %}">
   <link rel="stylesheet" href="{% static 'css/faq-booking-footer.css' %}">
   <link rel="stylesheet" href="{% static 'css/booking-done.css' %}">
   <link rel="stylesheet" href="{% static 'css/quick-contact.css' %}">
@@ -19,10 +20,10 @@
 </head>
 <body>
 {% include "partials/logo_symbol.html" %}
-{% include "partials/header.html" %}
+{% block header %}{% include "partials/header.html" %}{% endblock %}
 {% block content %}{% endblock %}
-{% include "partials/footer.html" %}
-{% include "partials/quick_contact.html" %}
+{% block footer %}{% include "partials/footer.html" %}
+{% include "partials/quick_contact.html" %}{% endblock %}
 {% block scripts %}{% endblock %}
 </body>
 </html>
