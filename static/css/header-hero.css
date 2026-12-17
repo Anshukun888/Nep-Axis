@@ -257,6 +257,27 @@ input[type="range"]::-moz-range-thumb {
   background: var(--sun);
   border: 0;
 }
+/* Laptops and desktops: header (72px) and hero fit in one screen, so the "Clean the house" bar shows without scrolling */
+@supports (height: 1svh) {
+  @media (min-width: 861px) {
+    #hero {
+      --h: clamp(400px, min(48vw, 100svh - 72px), 720px);
+    }
+    #hero h1 {
+      font-size: clamp(38px, min(4.7vw, 7.6svh), 68px);
+    }
+    .wipe {
+      /* Never slides under the floating call and WhatsApp buttons */
+      right: max(var(--h) * 16 / 9 * 0.31, min(200px, 21vw) + 84px);
+    }
+  }
+  @media (min-width: 861px) and (max-height: 800px) {
+    #hero .t {
+      gap: 14px;
+      padding: 8px 0 20px;
+    }
+  }
+}
 @media (max-width: 1250px) {
   #est {
     display: none;
