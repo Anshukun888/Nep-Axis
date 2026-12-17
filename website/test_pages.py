@@ -8,6 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.template.loader import render_to_string
@@ -217,6 +218,12 @@ class ServiceMapTests(TestCase):
         self.assertContains(page, ' data-name="', count=Suburb.objects.with_page().count())
         self.assertContains(page, 'data-name="Newtown" data-url="/suburbs/newtown/"')
 
+    def test_every_dot_has_its_name(self):
+        html = self.client.get(reverse("about")).content.decode()
+        names = re.findall(r"<text>([^<]+)</text>", html)
+        self.assertEqual(names, re.findall(r'data-name="([^"]+)"', html))
+        self.assertIn("Surry Hills", names)
+
     def test_hidden_suburbs_and_places_outside_the_drawing_have_no_dot(self):
         Suburb.objects.filter(slug="newtown").update(active=False)
         Suburb.objects.filter(slug="marrickville").update(latitude="-37.8136", longitude="144.9631")
@@ -231,9 +238,25 @@ class ServiceMapTests(TestCase):
         Suburb.objects.filter(slug="blacktown").update(active=False)
         self.assertNotEqual(self.client.get(reverse("about")).context["service_map"]()["view_box"], before)
 
+    def test_the_real_map_holds_every_dot_and_names_its_makers(self):
+        page = self.client.get(reverse("about"))
+        found = page.context["service_map"]()
+        for box in found["pictures"]:
+            self.assertIsNotNone(finders.find(box["file"]), box["file"])
+            for place in found["places"]:
+                self.assertTrue(box["x"] < place["spot"]["x"] < box["x"] + box["width"], place["name"])
+                self.assertTrue(box["y"] < place["spot"]["y"] < box["y"] + box["height"], place["name"])
+        self.assertContains(page, "img/map/sydney")
+        self.assertContains(page, "© OpenStreetMap")
+
+    def test_home_page_has_the_map_next_to_the_suburbs_too(self):
+        home = self.client.get("/").content.decode()
+        self.assertEqual(home.count('class="area service-map"'), 2)
+        self.assertIn("service-map", home.split('id="areas"')[1].split("</section>")[0])
+
     def test_no_map_without_places(self):
         Suburb.objects.update(latitude=None)
-        self.assertNotContains(self.client.get(reverse("about")), "service-map")
+        self.assertNotContains(self.client.get(reverse("about")), 'class="area service-map"')
 
 
 class SuburbTests(TestCase):

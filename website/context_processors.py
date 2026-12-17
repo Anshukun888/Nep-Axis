@@ -1,7 +1,7 @@
 from django.db.models import Prefetch
 
 from bookings.models import Service, Suburb
-from bookings.service_map import view_box
+from bookings.service_map import country_box, pictures, view_box
 
 from .models import CleaningType, JobPhoto, Post
 
@@ -19,7 +19,14 @@ def service_map():
         for suburb in Suburb.objects.with_page()
     ]
     places = [place for place in places if place["spot"]]
-    return {"places": places, "view_box": view_box([place["spot"] for place in places])} if places else None
+    if not places:
+        return None
+    return {
+        "places": places,
+        "view_box": view_box([place["spot"] for place in places]),
+        "country": country_box(),
+        "pictures": pictures(),
+    }
 
 
 def links(request):

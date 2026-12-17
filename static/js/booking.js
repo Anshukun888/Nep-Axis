@@ -98,6 +98,7 @@
   $("sq").addEventListener("input", () => {
     const q = $("sq").value.trim().toLowerCase(),
       hits = q ? D.suburbs.filter((s) => s.toLowerCase().startsWith(q)) : [];
+    document.querySelector("#areas .service-map")?.dispatchEvent(new CustomEvent("suburbs", { detail: hits }));
     [...$("sl").children].forEach((li) => li.classList.toggle("hit", hits.includes(li.textContent)));
     $("sr").textContent = !q
       ? run
