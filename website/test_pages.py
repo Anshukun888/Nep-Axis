@@ -96,9 +96,9 @@ class PageTests(TestCase):
             self.assertEqual(links, re.findall(r'<h2 id="([a-z]+)">', page))
 
     def test_booking_form_links_to_the_terms(self):
-        form = self.client.get("/").content.decode().split('id="bf"')[1].split("</form>")[0]
-        self.assertIn('href="/terms/"', form)
-        self.assertIn('href="/privacy/"', form)
+        page = self.client.get("/").content.decode()
+        self.assertIn('href="/terms/"', page.split('id="bf"')[1].split("</form>")[0])
+        self.assertIn('href="/privacy/"', page.split("<footer")[1])  # The owner wants it in the footer only
 
 
 class PriceGuideTests(TestCase):

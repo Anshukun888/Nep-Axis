@@ -1,6 +1,8 @@
 /* booking: the "Book your clean" section */
 #book {
+  --pad: clamp(36px, 4.6vw, 60px);
   position: relative;
+  padding-block: var(--pad);
   overflow: hidden;
   background: var(--ink);
   color: #fff;
@@ -10,7 +12,7 @@
 }
 #book .pic {
   position: absolute;
-  inset: calc(clamp(56px, 8vw, 104px) * -0.5) 0 calc(clamp(56px, 8vw, 104px) * -1) 33%;
+  inset: calc(var(--pad) * -0.5) 0 calc(var(--pad) * -1) 33%;
   overflow: hidden;
   border-radius: 26px 26px 0 0;
   background: var(--sky);
@@ -34,19 +36,19 @@
 #book .t,
 #bf {
   position: relative;
-  max-width: 760px;
+  max-width: 680px;
 }
 #book .t {
   display: grid;
-  gap: 14px;
-  margin-bottom: 30px;
+  gap: 8px;
+  margin-bottom: 20px;
 }
 #book h2 {
-  font-size: clamp(38px, 5.4vw, 68px);
+  font-size: clamp(30px, 3.6vw, 46px);
 }
 #sum {
   font:
-    500 25px/1.25 Onest,
+    500 21px/1.25 Onest,
     system-ui,
     sans-serif;
   color: var(--sun);
@@ -55,7 +57,7 @@
   color-scheme: dark; /* White calendar icon and arrows */
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 12px;
 }
 #bf .w {
   grid-column: 1/-1;
@@ -68,11 +70,11 @@
 /* The label is the box, with its words above the answer */
 #bf .f label {
   display: block;
-  padding: 10px 18px 6px;
+  padding: 7px 14px 3px;
   border: 1px solid #ffffff8c;
   border-radius: 12px;
   background: #ffffff21;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.3;
   transition: background 0.15s;
 }
@@ -86,14 +88,14 @@
 }
 #bf .f :is(input, select) {
   display: block;
-  min-height: 36px;
+  min-height: 30px;
   padding: 0;
   border: 0;
   border-radius: 0;
   outline: 0;
   background: none;
   color: #fff;
-  font-size: 18px;
+  font-size: 16px; /* Smaller makes iPhones zoom in */
   cursor: pointer;
 }
 #bf .f select {
@@ -120,29 +122,32 @@
   font-weight: 600;
 }
 #bf .btn {
-  min-height: 58px;
+  min-height: 50px;
   background: var(--sun);
   color: var(--ink);
   border-color: var(--sun);
 }
 #bf .agree {
   display: grid;
-  gap: 8px;
-  font-size: 15px;
+  gap: 4px;
+  color: #ffffffd9;
+  font-size: 13px;
+  line-height: 1.4;
 }
 #bf .agree label {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  font-size: 17px;
-  line-height: 1.35;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
   cursor: pointer;
 }
 #bf .agree input {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 16px;
+  height: 16px;
   min-height: 0;
   margin: 0;
   accent-color: var(--sun);
@@ -187,18 +192,21 @@
   /* Leaves the person in the photo clear of the form */
   #book .t,
   #bf {
-    max-width: min(760px, 62%);
+    max-width: min(680px, 62%);
   }
 }
 @media (max-width: 860px) {
   #book .pic {
     display: none;
   }
+  #bf {
+    max-width: none;
+  }
 }
 @media (max-width: 480px) {
   #bf {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 10px;
   }
 }
 /* The arrival windows as buttons. slots.js puts them after the label. */
@@ -209,20 +217,20 @@
 }
 #bf .times {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
   gap: 8px;
 }
 #bf .times button {
   display: grid;
   place-content: center;
-  min-height: 58px;
-  padding: 6px;
+  min-height: 52px;
+  padding: 4px;
   border: 1px solid #ffffff8c;
   border-radius: 12px;
   background: #ffffff21;
   color: #fff;
   font:
-    600 15px/1.25 Onest,
+    600 14px/1.25 Onest,
     sans-serif;
   text-align: center;
   cursor: pointer;
@@ -241,6 +249,13 @@
   cursor: not-allowed;
 }
 .times small {
-  font-size: 13px;
+  font-size: 13px; /* The office form uses this too */
   font-weight: 500;
+}
+#bf .times small {
+  font-size: 12px;
+}
+/* Stays inside the section, which cuts off what is outside it */
+#bf .suburb-options {
+  max-height: 232px;
 }

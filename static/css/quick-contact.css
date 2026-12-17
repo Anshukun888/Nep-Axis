@@ -35,7 +35,8 @@
 }
 @media (max-width: 860px) {
   /* Out of the way while someone fills in the form */
-  body:has(#bf :focus) .quick {
+  body:has(#bf :focus) .quick,
+  body.booking .quick {
     display: none;
   }
   /* Room to scroll the last footer links clear of the buttons */

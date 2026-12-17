@@ -116,6 +116,17 @@
     note: $("full"),
   });
 
+  // On phones the floating call buttons would cover the form, so they step aside (quick-contact.css)
+  new IntersectionObserver(([e]) => document.body.classList.toggle("booking", e.isIntersecting), {
+    rootMargin: "-30% 0px",
+  }).observe($("bf"));
+
+  // A link from another page starts to scroll before everything above has its final height. Put it right once.
+  addEventListener("load", () => {
+    const settle = () => $(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+    document.fonts.ready.then(() => requestAnimationFrame(settle));
+  });
+
   // Send once, even after a double tap
   let sent = false;
   $("bf").addEventListener("submit", (e) => {
