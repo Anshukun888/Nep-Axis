@@ -1,0 +1,83 @@
+#services {
+  background: var(--ink);
+  color: #fff;
+}
+#services .g {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(24px, 4vw, 56px);
+  margin-top: 36px;
+  align-items: stretch;
+}
+#s2 {
+  background: var(--sky);
+  border-radius: 26px;
+  overflow: hidden;
+  min-height: 540px;
+}
+#s2 {
+  position: relative;
+}
+#rm {
+  inset: 0 auto auto 0;
+  --w: 103%;
+  --d: 90deg;
+  transition:
+    width 1.3s cubic-bezier(0.6, 0, 0.2, 1),
+    height 1.3s cubic-bezier(0.6, 0, 0.2, 1),
+    transform 1.3s cubic-bezier(0.6, 0, 0.2, 1);
+}
+#rm .b {
+  -webkit-mask-image: linear-gradient(var(--d), #0000 calc(var(--w) - 1.2%), #000 calc(var(--w) + 1.2%));
+  mask-image: linear-gradient(var(--d), #0000 calc(var(--w) - 1.2%), #000 calc(var(--w) + 1.2%));
+}
+#list {
+  display: grid;
+  align-content: space-between;
+}
+#list button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 15px 0;
+  border-bottom: 1px solid #ffffff38;
+  display: grid;
+  gap: 4px;
+}
+#list b {
+  font:
+    500 clamp(22px, 2.4vw, 29px)/1.15 Onest,
+    system-ui,
+    sans-serif;
+  transition: color 0.2s;
+}
+#list button:hover b,
+#list [aria-pressed="true"] b {
+  color: var(--sun);
+}
+#list span {
+  display: none;
+  font-size: 16px;
+  max-width: 50ch;
+}
+#list [aria-pressed="true"] span {
+  display: block;
+}
+#list button:focus-visible {
+  outline: 3px solid #ff9d2e;
+  outline-offset: 3px;
+}
+#services .also {
+  margin-top: 30px;
+}
+@media (max-width: 860px) {
+  #services .g {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #s2 {
+    min-height: 0;
+    height: 84vw;
+    max-height: 440px;
+    order: -1;
+  }
+}

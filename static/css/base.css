@@ -1,0 +1,131 @@
+:root {
+  color-scheme: light;
+  --sky: #3573aa;
+  --sun: #d4f24a;
+  --ink: #0b2a4a;
+  --pink: #2b78c9;
+  --paper: #fff;
+  --soft: #e6f1fc;
+  --line: #0b2a4a2b;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    17px/1.55 Onest,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+h1,
+h2,
+h3 {
+  font-family: Onest, system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin: 0;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(32px, 4.4vw, 52px);
+}
+h3 {
+  font-size: 22px;
+}
+p {
+  margin: 0;
+  max-width: 62ch;
+}
+a {
+  color: inherit;
+}
+.band {
+  padding: clamp(56px, 8vw, 104px) max(5vw, 18px);
+}
+.in {
+  max-width: 1240px;
+  margin: auto;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 24px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font:
+    600 17px Onest,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+.btn:hover {
+  transform: translateY(-2px);
+  background: #14477d;
+}
+.btn:active {
+  transform: none;
+}
+.btn.alt {
+  background: none;
+  color: var(--ink);
+}
+.btn.alt:hover {
+  background: #ffffff80;
+}
+:focus-visible {
+  outline: 3px solid #ff9d2e;
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}
+input,
+select {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font:
+    500 16px Onest,
+    sans-serif;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.note {
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

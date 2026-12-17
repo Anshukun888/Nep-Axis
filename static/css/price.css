@@ -1,0 +1,123 @@
+#price .g {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(24px, 4vw, 56px);
+  margin-top: 36px;
+}
+#calc {
+  display: grid;
+  gap: 26px;
+  align-content: start;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 10px;
+}
+.opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.opts label {
+  position: relative;
+  display: block;
+  font-size: 16px;
+}
+.opts input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  min-height: 0;
+  height: 100%;
+  cursor: pointer;
+}
+.opts i {
+  display: flex;
+  align-items: center;
+  font-style: normal;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  transition: background 0.15s;
+}
+.opts label:hover i {
+  border-color: var(--ink);
+}
+.opts :checked + i {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.opts :focus-visible + i {
+  outline: 3px solid var(--pink);
+  outline-offset: 3px;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.step {
+  display: grid;
+  grid-template-columns: 50px 1fr 50px;
+  align-items: center;
+  text-align: center;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.step button {
+  all: unset;
+  cursor: pointer;
+  min-height: 48px;
+  font-size: 24px;
+}
+.step button:hover {
+  background: var(--soft);
+}
+.step button:focus-visible {
+  outline: 3px solid #ff9d2e;
+}
+#bill {
+  background: var(--sun);
+  border-radius: 26px;
+  padding: clamp(22px, 3vw, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+#bill output {
+  font:
+    500 clamp(64px, 8vw, 104px)/0.9 Onest,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#bill dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px 14px;
+  border-top: 2px solid var(--ink);
+  padding-top: 16px;
+}
+dd {
+  margin: 0;
+  font-weight: 600;
+}
+#bill .btn {
+  margin-top: auto;
+}
+@media (max-width: 860px) {
+  #price .g {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

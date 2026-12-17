@@ -1,0 +1,79 @@
+#how {
+  background: var(--soft);
+}
+#how ol {
+  list-style: none;
+  margin: 40px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+#how li {
+  border-top: 6px solid var(--ink);
+  padding: 20px 22px 0 0;
+  position: relative;
+}
+#how li::before {
+  content: "";
+  position: absolute;
+  top: -17px;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--pink);
+  border: 5px solid var(--soft);
+}
+#how h3 {
+  margin: 8px 0;
+}
+#areas {
+  background: var(--sky);
+  color: #fff;
+}
+#areas label {
+  color: #fff;
+}
+#areas .g {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 72px);
+  align-items: start;
+}
+#areas form {
+  margin-top: 24px;
+  display: grid;
+  gap: 12px;
+  max-width: 460px;
+}
+#areas ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font:
+    500 clamp(21px, 2.5vw, 32px)/1.35 Onest,
+    system-ui,
+    sans-serif;
+}
+#areas li {
+  display: inline;
+}
+#areas li:not(:last-child)::after {
+  content: ", ";
+}
+#areas li.hit {
+  background: var(--sun);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 0 8px;
+}
+@media (max-width: 860px) {
+  #how ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+  #areas .g {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

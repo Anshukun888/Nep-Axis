@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<main>
+{% include "website/sections/hero.html" %}
+{% include "website/sections/services.html" %}
+{% include "website/sections/price.html" %}
+{% include "website/sections/steps.html" %}
+{% include "website/sections/suburbs.html" %}
+{% include "website/sections/faq.html" %}
+{% include "website/sections/booking.html" %}
+</main>
+{% include "website/sections/office_demo.html" %}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/booking-demo.js' %}"></script>
+<script src="{% static 'js/showcase.js' %}"></script>
+<script src="{% static 'js/crew.js' %}"></script>
+{% endblock %}

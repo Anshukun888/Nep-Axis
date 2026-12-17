@@ -1,0 +1,25 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Nep-Axis Cleaning Service, Melbourne{% endblock %}</title>
+  <meta name="description" content="{% block description %}House, end of lease, commercial, and disinfectant and deep cleaning across Melbourne.{% endblock %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/header-hero.css' %}">
+  <link rel="stylesheet" href="{% static 'css/services.css' %}">
+  <link rel="stylesheet" href="{% static 'css/price.css' %}">
+  <link rel="stylesheet" href="{% static 'css/steps-suburbs.css' %}">
+  <link rel="stylesheet" href="{% static 'css/faq-booking-footer.css' %}">
+  <link rel="stylesheet" href="{% static 'css/office-demo.css' %}">
+</head>
+<body>
+{% include "partials/logo_symbol.html" %}
+{% include "partials/header.html" %}
+{% block content %}{% endblock %}
+{% include "partials/footer.html" %}
+{% block scripts %}{% endblock %}
+</body>
+</html>
