@@ -74,10 +74,116 @@
   #services .g {
     grid-template-columns: minmax(0, 1fr);
   }
+  .sw {
+    order: -1;
+  }
   #s2 {
     min-height: 0;
     height: 84vw;
     max-height: 440px;
-    order: -1;
   }
+}
+
+/* Stage wrapper: holds the home and its pause button */
+.sw {
+  position: relative;
+  display: grid;
+}
+#s2 {
+  --rx: 0deg;
+  --ry: 0deg;
+  transform: perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.9s;
+}
+.tour {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #0b2a4acc;
+  color: #fff;
+  cursor: pointer;
+}
+.tour svg {
+  width: 16px;
+  height: 16px;
+}
+.tour .play,
+.tour.paused .stop {
+  display: none;
+}
+.tour.paused .play {
+  display: block;
+}
+.tour:hover {
+  background: var(--ink);
+}
+.tour:focus-visible {
+  outline: 3px solid #ff9d2e;
+  outline-offset: 3px;
+}
+/* Thin line under the chosen service: how long until the tour moves on */
+#list button {
+  position: relative;
+}
+#list button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--sun);
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+  opacity: 0;
+}
+#services.auto #list [aria-pressed="true"]::after {
+  opacity: 1;
+}
+
+/* Three moves when the section scrolls into view (only with JavaScript and motion allowed) */
+#services.rv h2 {
+  opacity: 0;
+  transform: translateY(34px);
+  transition:
+    opacity 0.8s,
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+#services.rv #list button {
+  opacity: 0;
+  transform: translateX(-32px);
+  transition:
+    opacity 0.6s calc(0.25s + var(--i, 0) * 0.1s),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.25s + var(--i, 0) * 0.1s);
+}
+#services.rv #s2 {
+  opacity: 0;
+  transform: perspective(1400px) translateY(46px) rotateX(26deg) scale(0.9);
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.9s 0.15s,
+    transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s;
+}
+#services.rv.on h2,
+#services.rv.on #list button {
+  opacity: 1;
+  transform: none;
+}
+#services.rv.on #s2 {
+  opacity: 1;
+  transform: perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry));
+}
+#services.rv.on.done #s2 {
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.9s;
 }

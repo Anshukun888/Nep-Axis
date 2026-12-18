@@ -1,4 +1,5 @@
-// Before/after slider on the hero photo, and the moving home in the services section.
+// Before/after slider on the hero photo, and the moving home in the services section,
+// which tours the four services by itself (with a pause button) once it scrolls into view.
 
 {
   const $ = (i) => document.getElementById(i),
@@ -54,11 +55,20 @@
     requestAnimationFrame(go);
   }
   const st = $("s2"),
-    rm = $("rm");
+    rm = $("rm"),
+    sec = $("services"),
+    tour = $("s2p"),
+    HOLD = 2600;
   let sel = 0,
     leg = 0,
     run = 0,
-    box = {};
+    box = {},
+    // The tour moves through the services by itself until someone picks one or presses pause.
+    paused = still,
+    seen = false,
+    spent = 0,
+    total = 1,
+    last = 0;
   const place = () => {
     const W = st.clientWidth,
       H = st.clientHeight,
@@ -84,6 +94,8 @@
     const a = two ? 2 : box.l - 3,
       b = two ? 98 : box.r + 3,
       T = two ? 5200 : 2800;
+    spent = 0;
+    total = 1300 + T + HOLD;
     setW(a);
     let t0;
     const go = (t) => {
@@ -99,24 +111,80 @@
     };
     requestAnimationFrame(go);
   };
+  const choose = (i) => {
+    sel = i;
+    buttons.forEach((c, j) => {
+      c.setAttribute("aria-pressed", j == i);
+      c.style.setProperty("--p", 0);
+    });
+    play();
+  };
+  const setPaused = (on) => {
+    paused = on;
+    sec.classList.toggle("auto", !on);
+    tour.classList.toggle("paused", on);
+    tour.setAttribute("aria-label", on ? "Play the service tour" : "Pause the service tour");
+    last = 0;
+    if (!on) requestAnimationFrame(tick);
+  };
+  const tick = (t) => {
+    if (paused) return;
+    if (last && seen && !document.hidden) spent += t - last;
+    last = t;
+    buttons[sel].style.setProperty("--p", Math.min(1, spent / total));
+    if (spent >= total) choose((sel + 1) % buttons.length);
+    requestAnimationFrame(tick);
+  };
   $("list").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    sel = buttons.indexOf(b);
-    buttons.forEach((c) => c.setAttribute("aria-pressed", c == b));
-    play();
+    if (!paused) setPaused(true);
+    choose(buttons.indexOf(b));
   });
+  tour.addEventListener("click", () => setPaused(!paused));
   new ResizeObserver(place).observe(st);
   place();
   setW(still ? 103 : -3);
-  const io = new IntersectionObserver(
-    (e) => {
-      if (e[0].isIntersecting) {
+  if (!still) {
+    // Heading rises, the list slides in, and the home tips down into place.
+    sec.classList.add("rv");
+    tour.hidden = false;
+    st.addEventListener("transitionend", (e) => {
+      if (e.target == st && e.propertyName == "transform") sec.classList.add("done");
+    });
+    const io = new IntersectionObserver(
+      (e) => {
+        if (!e[0].isIntersecting) return;
         io.disconnect();
-        play();
-      }
+        sec.classList.add("on");
+      },
+      { threshold: 0.15 },
+    );
+    io.observe(sec);
+    // On a mouse, the home leans a little toward the pointer.
+    if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
+      st.addEventListener("pointermove", (e) => {
+        if (!sec.classList.contains("done")) return;
+        const r = st.getBoundingClientRect();
+        st.style.setProperty("--ry", ((e.clientX - r.left) / r.width - 0.5) * 6 + "deg");
+        st.style.setProperty("--rx", (0.5 - (e.clientY - r.top) / r.height) * 5 + "deg");
+      });
+      st.addEventListener("pointerleave", () => {
+        st.style.setProperty("--rx", "0deg");
+        st.style.setProperty("--ry", "0deg");
+      });
+    }
+  }
+  let started = false;
+  new IntersectionObserver(
+    (e) => {
+      seen = e[0].isIntersecting;
+      if (!seen || started) return;
+      started = true;
+      sec.classList.add("on");
+      play();
+      if (!still) setPaused(false);
     },
-    { threshold: 0.35 },
-  );
-  io.observe(st);
+    { threshold: 0.3 },
+  ).observe(st);
 }
