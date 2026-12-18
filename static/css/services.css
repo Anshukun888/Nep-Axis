@@ -1,189 +1,309 @@
+/* services: a ring of cards in 3D that turns by itself (showcase.js) */
 #services {
+  --ease: cubic-bezier(0.25, 0.8, 0.25, 1);
   background: var(--ink);
   color: #fff;
+  overflow: clip;
 }
-#services .g {
+#services .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px 32px;
+}
+#services .controls {
+  display: flex;
+  gap: 10px;
+}
+#services .controls button {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(24px, 4vw, 56px);
-  margin-top: 36px;
-  align-items: stretch;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
 }
-#s2 {
-  background: var(--sky);
+#services .controls button:hover {
+  background: #fff;
+  color: var(--ink);
+}
+#services .controls svg {
+  width: 18px;
+  height: 18px;
+}
+#services .play,
+#services .paused .stop {
+  display: none;
+}
+#services .paused .play {
+  display: block;
+}
+
+/* The ring. Every card lies in the same place and data-pos moves it in 3D. */
+#services .ring {
+  --dx: 0;
+  display: grid;
+  justify-items: center;
+  margin-top: 32px;
+  perspective: 1500px;
+  perspective-origin: 50% 42%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+#services .ring.held {
+  cursor: grabbing;
+}
+#services .slide {
+  --x: 0%;
+  --z: 0px;
+  --turn: 0deg;
+  --dim: 0;
+  grid-area: 1 / 1;
+  display: grid;
+  width: min(700px, 100%);
+  z-index: 3;
+  transform: translateX(calc(var(--x) + var(--dx) * 45%)) translateZ(var(--z))
+    rotateY(calc(var(--turn) + var(--dx) * 40deg));
+  transition:
+    transform 0.6s var(--ease),
+    opacity 0.5s;
+}
+#services .held .slide {
+  transition: none;
+}
+#services .slide[data-pos="prev"],
+#services .slide[data-pos="next"] {
+  --z: -340px;
+  --dim: 0.5;
+  z-index: 2;
+  cursor: pointer;
+}
+#services .slide[data-pos="prev"] {
+  --x: -72%;
+  --turn: 48deg;
+}
+#services .slide[data-pos="next"] {
+  --x: 72%;
+  --turn: -48deg;
+}
+#services .slide[data-pos="back"] {
+  --z: -900px;
+  --dim: 0.8;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+#services .card {
+  position: relative;
+  display: grid;
+  /* All cards are as tall as the longest one. The picture takes the spare room. */
+  grid-template-rows: 1fr auto;
   border-radius: 26px;
   overflow: hidden;
-  min-height: 540px;
+  background: #fff;
+  color: var(--ink);
+  transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.5s var(--ease);
 }
-#s2 {
+/* Cards at the side sit in shade */
+#services .card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: var(--dim);
+  transition: opacity 0.6s var(--ease);
+  pointer-events: none;
+}
+#services .view {
   position: relative;
+  min-height: clamp(250px, 43vh, 430px);
+  overflow: hidden;
+  background: var(--sky);
 }
-#rm {
+#services .view .ba {
   inset: 0 auto auto 0;
   --w: 103%;
   --d: 90deg;
   transition:
-    width 1.3s cubic-bezier(0.6, 0, 0.2, 1),
-    height 1.3s cubic-bezier(0.6, 0, 0.2, 1),
-    transform 1.3s cubic-bezier(0.6, 0, 0.2, 1);
+    width 0.6s cubic-bezier(0.6, 0, 0.2, 1),
+    height 0.6s cubic-bezier(0.6, 0, 0.2, 1),
+    transform 0.6s cubic-bezier(0.6, 0, 0.2, 1);
 }
-#rm .b {
+#services .view .b {
   -webkit-mask-image: linear-gradient(var(--d), #0000 calc(var(--w) - 1.2%), #000 calc(var(--w) + 1.2%));
   mask-image: linear-gradient(var(--d), #0000 calc(var(--w) - 1.2%), #000 calc(var(--w) + 1.2%));
 }
+#services .cap {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 20px 26px 24px;
+}
+#services .cap h3 {
+  font-size: clamp(23px, 2.4vw, 29px);
+}
+
+/* Pick a service. The line fills while its card is in front. */
 #list {
   display: grid;
-  align-content: space-between;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 34px;
 }
 #list button {
   all: unset;
   box-sizing: border-box;
-  cursor: pointer;
-  padding: 15px 0;
-  border-bottom: 1px solid #ffffff38;
+  position: relative;
   display: grid;
-  gap: 4px;
-}
-#list b {
+  align-content: start;
+  min-height: 48px;
+  padding-top: 14px;
+  cursor: pointer;
   font:
-    500 clamp(22px, 2.4vw, 29px)/1.15 Onest,
+    500 17px/1.3 Onest,
     system-ui,
     sans-serif;
   transition: color 0.2s;
 }
-#list button:hover b,
-#list [aria-pressed="true"] b {
+#list button::before,
+#list button::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  border-radius: 3px;
+  background: #ffffff38;
+}
+#list button::after {
+  background: var(--sun);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+#list [aria-pressed="true"]::after {
+  transform: none;
+}
+#services.auto #list [aria-pressed="true"]::after {
+  transform: scaleX(var(--p, 0));
+}
+#list button:hover,
+#list [aria-pressed="true"] {
   color: var(--sun);
-}
-#list span {
-  display: none;
-  font-size: 16px;
-  max-width: 50ch;
-}
-#list [aria-pressed="true"] span {
-  display: block;
 }
 #list button:focus-visible {
   outline: 3px solid #ff9d2e;
   outline-offset: 3px;
 }
 #services .also {
-  margin-top: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 32px;
+  max-width: none;
+  margin-top: 28px;
+  font-size: 15px;
+  line-height: 1.6;
 }
-@media (max-width: 860px) {
-  #services .g {
-    grid-template-columns: minmax(0, 1fr);
+#services .also a {
+  text-underline-offset: 4px;
+}
+#services .also span a {
+  display: inline-block;
+}
+/* Tablets: a narrower card, so the ones at the side show, and the buttons stay beside the heading */
+@media (max-width: 1080px) {
+  #services .head {
+    flex-wrap: nowrap;
+    align-items: center;
   }
-  .sw {
+  #services .controls {
+    flex: none;
+  }
+  #services .slide {
+    width: min(700px, 76%);
+  }
+}
+/* Phones: heading, cards, buttons under the thumb, then the lines */
+@media (max-width: 700px) {
+  #services .in {
+    display: flex;
+    flex-direction: column;
+  }
+  #services .head {
+    display: contents;
+  }
+  #services h2,
+  #services .ring {
     order: -1;
   }
-  #s2 {
-    min-height: 0;
-    height: 84vw;
-    max-height: 440px;
+  #services .controls {
+    justify-content: center;
+    gap: 16px;
+    margin-top: 22px;
+  }
+  #services .ring {
+    margin-top: 24px;
+    perspective: 900px;
+  }
+  #services .slide {
+    width: 86%;
+  }
+  #services .view {
+    min-height: min(62vw, 360px);
+  }
+  #services .cap {
+    padding: 18px 20px 22px;
+  }
+  /* The card shows the name, so the buttons are only lines here */
+  #list {
+    gap: 8px;
+    margin-top: 8px;
+  }
+  #list button {
+    min-height: 44px;
+  }
+  #list button::before,
+  #list button::after {
+    top: 20px;
+  }
+  #list span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #services .also {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    text-align: center;
+  }
+  #services .also a {
+    padding: 8px 0;
+  }
+  #services .also span a {
+    display: block;
   }
 }
 
-/* Stage wrapper: holds the home and its pause button */
-.sw {
-  position: relative;
-  display: grid;
-}
-#s2 {
-  --rx: 0deg;
-  --ry: 0deg;
-  transform: perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry));
-  transition:
-    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.9s;
-}
-.tour {
-  position: absolute;
-  z-index: 2;
-  top: 12px;
-  right: 12px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background: #0b2a4acc;
-  color: #fff;
-  cursor: pointer;
-}
-.tour svg {
-  width: 16px;
-  height: 16px;
-}
-.tour .play,
-.tour.paused .stop {
-  display: none;
-}
-.tour.paused .play {
-  display: block;
-}
-.tour:hover {
-  background: var(--ink);
-}
-.tour:focus-visible {
-  outline: 3px solid #ff9d2e;
-  outline-offset: 3px;
-}
-/* Thin line under the chosen service: how long until the tour moves on */
-#list button {
-  position: relative;
-}
-#list button::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--sun);
-  transform: scaleX(var(--p, 0));
-  transform-origin: left;
+/* The cards start as one stack, tipped back, and fan out when the section scrolls into view */
+#services.rv:not(.on) .slide {
+  --x: 0%;
+  --z: -500px;
+  --turn: 0deg;
   opacity: 0;
 }
-#services.auto #list [aria-pressed="true"]::after {
-  opacity: 1;
-}
-
-/* Three moves when the section scrolls into view (only with JavaScript and motion allowed) */
-#services.rv h2 {
-  opacity: 0;
-  transform: translateY(34px);
-  transition:
-    opacity 0.8s,
-    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-#services.rv #list button {
-  opacity: 0;
-  transform: translateX(-32px);
-  transition:
-    opacity 0.6s calc(0.25s + var(--i, 0) * 0.1s),
-    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.25s + var(--i, 0) * 0.1s);
-}
-#services.rv #s2 {
-  opacity: 0;
-  transform: perspective(1400px) translateY(46px) rotateX(26deg) scale(0.9);
-  transform-origin: 50% 100%;
-  transition:
-    opacity 0.9s 0.15s,
-    transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s;
-}
-#services.rv.on h2,
-#services.rv.on #list button {
-  opacity: 1;
-  transform: none;
-}
-#services.rv.on #s2 {
-  opacity: 1;
-  transform: perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry));
-}
-#services.rv.on.done #s2 {
-  transition:
-    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.9s;
+#services.rv:not(.on) .slide[data-pos="on"] .card {
+  --rx: 34deg;
 }

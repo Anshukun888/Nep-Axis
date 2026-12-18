@@ -89,6 +89,14 @@ class PageTests(TestCase):
         self.assertContains(page, "guarantees under the Australian Consumer Law that cannot be excluded")
         self.assertNotContains(page, "no refund")
 
+    def test_terms_limit_what_we_pay_for_business_cleaning_only(self):
+        """A limit on a home clean would be void (Australian Consumer Law, sections 64 and 64A)."""
+        damage = self.client.get(reverse("terms")).content.decode().split('id="damage"')[1].split("<h2")[0]
+        home, business = damage.split("Cleaning for a home")[1].split("Cleaning for a business")
+        self.assertNotIn("limited to", home)
+        self.assertIn("limited to", business)
+        self.assertIn("as far as the law allows", business)
+
     def test_contents_list_matches_the_headings(self):
         for name in ["privacy", "terms"]:
             page = self.client.get(reverse(name)).content.decode().split('class="toc"')[1].split("</section>")[0]
