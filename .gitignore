@@ -12,5 +12,7 @@ db.sqlite3*
 *.sqlite3-journal
 *.xlsx
 staticfiles/
+# Other people's clips, kept on this computer only
+video-source/reference/
 media/
 backups/

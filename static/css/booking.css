@@ -67,6 +67,11 @@
   gap: 6px;
   align-content: start;
 }
+/* The star on every answer that must be filled in */
+#book .must {
+  color: var(--sun);
+  font-weight: 600;
+}
 /* The label is the box, with its words above the answer */
 #bf .f label {
   display: block;

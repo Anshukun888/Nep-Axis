@@ -18,6 +18,10 @@
       burger.setAttribute("aria-expanded", open);
       if (!open) menus.forEach((menu) => list(menu, false));
     };
+  const bar = document.querySelector("header.site"),
+    line = () => bar.classList.toggle("moved", scrollY > 8);
+  addEventListener("scroll", line, { passive: true });
+  line();
   burger.addEventListener("click", () => main(!isOpen()));
   menus.forEach((menu) => {
     menu.querySelector("button").addEventListener("click", () => {

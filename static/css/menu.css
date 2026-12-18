@@ -40,7 +40,7 @@ header .tel svg {
 /* One change for the whole link, and not a line under both words */
 header.site nav .tel:hover {
   text-decoration: none;
-  color: var(--sun);
+  color: var(--pink);
 }
 header .tel small {
   display: block;
@@ -86,7 +86,10 @@ header .tel span {
 }
 
 @media (min-width: 1180px) {
-  .burger {
+  /* The row stays short. These are in the menu on phones, in the footer and on the page. */
+  .burger,
+  header.site nav .small-only,
+  header.site nav .tel {
     display: none;
   }
   header.site .in {
@@ -96,8 +99,35 @@ header .tel span {
   header.site nav {
     align-self: stretch;
     align-items: center;
-    gap: clamp(14px, 5vw - 45px, 22px); /* Room for "Blog" on small laptops */
     margin-block: -12px;
+    margin-right: auto; /* In the middle, between the logo and the button */
+    gap: 30px;
+  }
+  header.site nav > a,
+  .menu > a {
+    font-size: 15px;
+    font-weight: 500;
+  }
+  /* A line grows under the word */
+  header.site nav > a:not(.tel),
+  .menu > a {
+    position: relative;
+  }
+  header.site nav > a:not(.tel)::after,
+  .menu > a::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 5px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+  header.site nav > a:is(:hover, [aria-current])::after,
+  .menu:is(:hover, .open) > a::after {
+    transform: none;
   }
   .menu {
     display: flex;
@@ -190,7 +220,7 @@ header .tel span {
     width: 26px;
     height: 3px;
     border-radius: 3px;
-    background: #fff;
+    background: var(--ink);
     transition: transform 0.15s;
   }
   .burger i {
@@ -305,9 +335,6 @@ header .tel span {
   header.site .btn {
     padding: 0 16px !important;
   }
-  header.site .btn svg {
-    display: none;
-  }
 }
 @media (max-width: 359px) {
   header.site .in {
@@ -315,10 +342,6 @@ header .tel span {
   }
   header.site .logo {
     font-size: 19px !important;
-  }
-  header.site .logo svg {
-    width: 30px;
-    height: 30px;
   }
   header.site .btn {
     padding: 0 12px !important;

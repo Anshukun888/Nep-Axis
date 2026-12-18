@@ -1,13 +1,7 @@
-/* pages: every page after the home page, and the current page in the header */
-header nav [aria-current] {
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  text-decoration-thickness: 2px;
-}
-
+/* pages: every page after the home page */
 .page .top {
   background: var(--sky);
-  color: #fff;
+  color: var(--ink);
   padding-block: clamp(28px, 5vw, 64px) clamp(40px, 6vw, 76px);
 }
 .page h1 {

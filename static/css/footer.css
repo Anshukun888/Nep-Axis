@@ -1,11 +1,12 @@
 /* footer: contact details, links and the map of the suburbs we clean */
 footer {
-  padding-block: 44px 14px !important;
-  font-size: 16px;
+  padding-block: 40px 10px !important;
+  font-size: 14px;
 }
 footer .in {
   display: grid;
-  grid-template-columns: max-content minmax(0, 175px) max-content max-content minmax(0, 1fr);
+  grid-template-columns: max-content max-content max-content max-content minmax(0, 340px);
+  justify-content: space-between;
   gap: 20px clamp(24px, 2.6vw, 40px);
   align-items: stretch;
 }
@@ -15,12 +16,15 @@ footer .in > * {
   justify-items: start;
 }
 footer strong {
-  margin-bottom: 6px;
-  font-size: 17px;
+  margin-bottom: 8px;
+  color: #7cc8f5;
+  font-size: 11.5px;
   font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 footer a:not(.btn, .credit a) {
-  min-height: 31px;
+  min-height: 27px;
   line-height: 1.3;
   text-decoration: none;
 }
@@ -43,22 +47,21 @@ footer .two-lists a {
 }
 footer .brand p {
   margin: 0 0 8px;
-  max-width: 26ch;
-  line-height: 1.45;
+  max-width: 30ch;
+  line-height: 1.5;
 }
 footer .line {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 34px;
+  min-height: 28px;
   line-height: 1.35;
-  font-weight: 600;
 }
 footer .line svg {
   flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--sun);
+  width: 16px;
+  height: 16px;
+  color: var(--sky);
 }
 footer .social {
   display: flex;
@@ -68,18 +71,20 @@ footer .social {
 }
 footer .social a {
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 2px solid #ffffff99;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff59;
   border-radius: 50%;
   transition: background 0.15s;
 }
 footer .social a:hover {
-  background: var(--ink);
+  background: var(--sky);
+  border-color: var(--sky);
+  color: var(--ink);
 }
 footer .social svg {
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
 }
 /* The map fills its column from top to bottom (service-map.css) */
 footer .in > .area {
@@ -93,18 +98,18 @@ footer .in > .legal {
   align-items: center;
   gap: 0 24px;
   padding-top: 8px;
-  border-top: 1px solid #ffffff4d;
-  font-size: 15px;
+  border-top: 1px solid #ffffff33;
+  font-size: 13px;
 }
 footer .legal span {
   margin-right: auto;
 }
 footer .legal a:not(.btn) {
-  min-height: 40px;
+  min-height: 36px;
 }
 @media (max-width: 1279px) {
   footer .in {
-    grid-template-columns: max-content minmax(0, 175px) max-content minmax(0, 1fr);
+    grid-template-columns: max-content max-content max-content minmax(0, 1fr);
   }
   footer .in > .area {
     grid-column: 4;
@@ -115,6 +120,8 @@ footer .legal a:not(.btn) {
     display: flex;
     flex-wrap: wrap;
     gap: 0 18px;
+    width: 0; /* The long row wraps and does not push the columns apart */
+    min-width: 100%;
   }
   footer .two-lists strong {
     width: 100%;
@@ -124,6 +131,11 @@ footer .legal a:not(.btn) {
 /* Clear of the floating call and WhatsApp buttons */
 @media (min-width: 701px) and (max-width: 1400px) {
   footer .in > .legal {
+    padding-right: 56px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1279px) {
+  footer .in > .two-lists {
     padding-right: 56px;
   }
 }
@@ -161,9 +173,18 @@ footer .legal a:not(.btn) {
     aspect-ratio: 16/10;
   }
   footer a:not(.btn) {
-    min-height: 38px;
+    min-height: 34px; /* Room for a finger */
+  }
+  /* The last links stay left of the floating buttons, so no empty strip is needed */
+  footer .in > .legal {
+    padding: 14px 72px 20px 0;
   }
   footer .legal span {
     width: 100%;
   }
+}
+footer .service-map .pick-area {
+  min-height: 38px;
+  border-width: 1px;
+  font-size: 13px;
 }

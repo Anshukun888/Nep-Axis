@@ -1,1 +1,1 @@
-<div class="f"><label for="{{ field.id_for_label }}">{{ field.label }}{{ field }}</label>{% if field.errors %}<span class="err" id="{{ field.auto_id }}_error">{{ field.errors|join:" " }}</span>{% endif %}</div>
+<div class="f"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<b class="must" aria-hidden="true"> *</b>{% endif %}{{ field }}</label>{% if field.errors %}<span class="err" id="{{ field.auto_id }}_error">{{ field.errors|join:" " }}</span>{% endif %}</div>

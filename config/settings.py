@@ -138,6 +138,8 @@ STORAGES = {
 STATIC_ROOT = BASE_DIR / "staticfiles"
 # Serve files straight from static/, even with DEBUG off and before collectstatic has run.
 WHITENOISE_USE_FINDERS = True
+# On this computer, look at each file again every time. Otherwise a changed file arrives cut off, or the page hangs.
+WHITENOISE_AUTOREFRESH = not LIVE_SITE
 # Photos uploaded in the admin. Django serves them only with DEBUG on. On the live server Nginx must serve /media/.
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"

@@ -105,13 +105,61 @@
     width: calc((100% - 24px) / 2);
   }
 }
+/* Phones: a small icon beside the title and everything from the left, so the six cards stay short */
 @media (max-width: 640px) {
   #expect .cards {
-    gap: 16px;
+    gap: 10px;
+    margin-top: 22px;
   }
   #expect .cards > li {
     width: 100%;
-    padding: 28px 20px 22px;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 6px 12px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    text-align: left;
+  }
+  #expect i {
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    border-radius: 11px;
+  }
+  #expect svg {
+    width: 18px;
+    height: 18px;
+  }
+  #expect h3 {
+    font-size: 17px;
+  }
+  #expect .cards p,
+  #expect .cards ul {
+    grid-column: 1/-1;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  #expect .cards ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 2px 16px;
+    padding: 0;
+    border: 0;
+    font-size: 13px;
+  }
+  #expect .cards ul li {
+    padding-left: 22px;
+  }
+  #expect .cards ul li::before {
+    top: 1px;
+  }
+  #expect .cards ul li::after {
+    top: 4px;
+  }
+  #expect .more {
+    margin-top: 20px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

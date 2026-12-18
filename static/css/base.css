@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --sky: #3573aa;
+  --sky: #4fb0f0; /* Light: put --ink on it, never white text */
   --sun: #d4f24a;
   --ink: #0b2a4a;
   --pink: #2b78c9;

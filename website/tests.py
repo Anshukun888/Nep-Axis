@@ -24,6 +24,36 @@ class HomePageTests(TestCase):
         self.assertNotContains(response, "/admin/")
 
 
+class OpeningVideoTests(TestCase):
+    def test_video_comes_before_the_hero_and_its_files_exist(self):
+        page = self.client.get("/").content.decode()
+        self.assertLess(page.index('id="opening"'), page.index('id="hero"'))
+        self.assertEqual(page.count("<h1"), 1)
+        for name in ["opening.mp4", "opening-small.mp4", "opening.jpg", "opening-small.jpg"]:
+            self.assertIn(f"video/{name}", page)
+            self.assertTrue(finders.find(f"video/{name}"))
+
+    def test_scrolling_plays_the_film(self):
+        """The film never starts by itself: opening.js moves it with the scroll."""
+        page = self.client.get("/").content.decode()
+        tag = page[page.index("<video") :].split(">")[0]
+        for word in ["muted", "playsinline", 'preload="auto"']:
+            self.assertIn(word, tag)
+        for word in ["autoplay", "loop"]:
+            self.assertNotIn(word, tag)
+        self.assertContains(self.client.get("/"), "Your place is next.")
+
+    def test_the_two_parts_have_different_buttons(self):
+        page = self.client.get("/").content.decode()
+        parts = [page.split(f'id="{name}"')[1].split("</section>")[0] for name in ["opening", "hero"]]
+        links = [set(re.findall(r'class="btn[^"]*" href="([^"]+)"', part)) for part in parts]
+        self.assertTrue(links[0] and links[1])
+        self.assertFalse(links[0] & links[1])
+
+    def test_other_pages_do_not_load_it(self):
+        self.assertNotContains(self.client.get("/services/"), "opening.js")
+
+
 class MenuTests(TestCase):
     def test_menu_stays_on_the_home_page(self):
         """The other pages have no hero to scroll back to."""
@@ -43,6 +73,10 @@ class MenuTests(TestCase):
             self.assertEqual('class="tel" href="tel:+61255500199"' in menu, bool(phone))
             self.assertNotIn("Book a clean", menu)
             self.assertIn("Book a clean", after.split("</header>")[0])
+
+    def test_home_is_marked_as_the_current_page_only_there(self):
+        self.assertIn('aria-current="page">Home</a>', self.client.get("/").content.decode())
+        self.assertIn('<a href="/">Home</a>', self.client.get("/services/").content.decode())
 
     def test_services_menu_lists_every_type_on_every_page(self):
         CleaningType.objects.filter(slug="gym-cleaning").update(active=False)
@@ -70,6 +104,14 @@ class MenuTests(TestCase):
         self.assertEqual(len(services), 3)
         self.assertFalse([tag for tag in services if "checked" in tag])
         self.assertNotIn('name="extras"', page)
+
+
+class RequiredStarTests(TestCase):
+    def test_every_answer_a_customer_must_give_has_a_star(self):
+        form = self.client.get("/").content.decode().split('id="bf"')[1].split("</form>")[0]
+        # Type of clean, seven boxes, and the terms
+        self.assertEqual(form.count('class="must"'), 9)
+        self.assertRegex(form, r'Full name<b class="must" aria-hidden="true"> \*</b><input[^>]* required')
 
 
 class PromiseTests(TestCase):

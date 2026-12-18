@@ -15,14 +15,14 @@ summary {
     sans-serif;
 }
 summary:hover {
-  color: var(--sky);
+  color: var(--pink);
 }
 details p {
   padding: 0 0 22px;
 }
 footer {
-  background: var(--sky);
-  color: #fff;
+  background: var(--ink);
+  color: #eaf3fa;
 }
 footer .in {
   display: flex;

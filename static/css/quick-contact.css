@@ -33,14 +33,39 @@
   background: var(--whatsapp);
   color: var(--ink);
 }
+.quick span {
+  display: none;
+}
+/* Over the intro there is room for words. Later it is a small circle, so it covers nothing. */
+@media (min-width: 861px) {
+  body:has(#opening:not(.past)) .quick {
+    justify-items: end;
+  }
+  body:has(#opening:not(.past)) .quick .wa {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    padding: 0 22px;
+    border-color: #0000;
+    border-radius: 99px;
+    background: #123c46;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  body:has(#opening:not(.past)) .quick .wa svg {
+    color: var(--whatsapp);
+  }
+  body:has(#opening:not(.past)) .quick span {
+    display: inline;
+  }
+}
 @media (max-width: 860px) {
   /* Out of the way while someone fills in the form */
   body:has(#bf :focus) .quick,
   body.booking .quick {
     display: none;
-  }
-  /* Room to scroll the last footer links clear of the buttons */
-  footer {
-    padding-bottom: 150px !important;
   }
 }

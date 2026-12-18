@@ -38,19 +38,43 @@
   hero.addEventListener("pointermove", (e) => {
     if (e.buttons) drag(e);
   });
-  range.value = still ? 58 : 0;
+  const MIDDLE = 50;
+  range.value = still ? MIDDLE : 0;
   setHero();
   if (!still) {
-    let t0;
-    const go = (t) => {
-      if (stop) return;
-      t0 = t0 || t;
-      const p = Math.min(1, Math.max(0, (t - t0 - 500) / 2800));
-      range.value = 58 * ease(p);
-      setHero();
-      if (p < 1) requestAnimationFrame(go);
+    // When the house is in place it goes from dirty to half clean. It starts again each time people scroll back to it,
+    // until they move the slider themselves.
+    const frame = $("pic"),
+      HEADER = 72;
+    let raf = 0,
+      played = false;
+    const play = (t0) => {
+      const step = (t) => {
+        if (stop) return;
+        const p = Math.min(1, Math.max(0, (t - t0 - 250) / 1800));
+        range.value = MIDDLE * ease(p);
+        setHero();
+        if (p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
     };
-    requestAnimationFrame(go);
+    const look = () => {
+      if (stop) return;
+      const r = frame.getBoundingClientRect(),
+        shown = Math.min(r.bottom, innerHeight) - Math.max(r.top, HEADER);
+      if (shown <= 0 && played) {
+        cancelAnimationFrame(raf);
+        played = false;
+        range.value = 0;
+        setHero();
+      } else if (!played && shown > 0.85 * Math.min(r.height, innerHeight - HEADER)) {
+        played = true;
+        play(performance.now());
+      }
+    };
+    addEventListener("scroll", look, { passive: true });
+    addEventListener("resize", look);
+    look();
   }
 
   // The services: a ring of cards in 3D that turns by itself. The card in front wipes from dirty to clean.

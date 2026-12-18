@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% load static %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/opening.css' %}">{% endblock %}
 {% block content %}
 <main>
+{% include "website/sections/opening.html" %}
 {% include "website/sections/hero.html" %}
 {% include "website/sections/services.html" %}
 {% include "website/sections/before_after.html" %}
@@ -16,6 +18,7 @@
 </main>
 {% endblock %}
 {% block scripts %}
+<script src="{% static 'js/opening.js' %}"></script>
 <script src="{% static 'js/slots.js' %}"></script>
 <script src="{% static 'js/suburb-pick.js' %}"></script>
 <script src="{% static 'js/booking.js' %}"></script>

@@ -29,11 +29,11 @@
   margin: 8px 0;
 }
 #areas {
-  background: var(--sky);
-  color: #fff;
+  background: var(--soft);
+  font-size: 16px;
 }
-#areas label {
-  color: #fff;
+#areas h2 {
+  font-size: clamp(28px, 3vw, 40px);
 }
 #areas .g {
   display: grid;
@@ -58,7 +58,7 @@
   margin: 22px 0 0;
   padding: 0;
   font:
-    500 clamp(18px, 1.6vw, 21px)/1.6 Onest,
+    500 16px/1.75 Onest,
     system-ui,
     sans-serif;
 }

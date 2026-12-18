@@ -56,9 +56,9 @@
   min-height: 44px;
   margin-top: 10px;
   padding: 4px 12px;
-  border: 2px solid #ffffff99;
+  border: 2px solid color-mix(in srgb, currentcolor 45%, transparent);
   border-radius: 12px;
-  color: #fff;
+  color: inherit;
   text-align: center;
   text-decoration: none;
 }
