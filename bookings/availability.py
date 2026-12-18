@@ -72,6 +72,8 @@ class Calendar:
 def next_open_day(service, settings_row, after=None):
     """The first bookable day with room for this service, or None."""
     first, last = bookable_range(settings_row)
+    if after and after >= last:
+        return None  # Also keeps a date such as 9999-12-31 from going past the last date Python knows
     day = max(first, after + timedelta(days=1)) if after else first
     calendar = Calendar(first, last)
     while day <= last:

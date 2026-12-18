@@ -292,21 +292,22 @@ input[type="range"]::-moz-range-thumb {
   #pic > i {
     background: linear-gradient(var(--sky), #3573aa00 10%);
   }
+  /* A strip under the photo, so it never covers the house. The next section has the same colour. */
   .wipe {
-    right: 50%;
-    width: calc(100% - 36px);
-    max-width: 420px;
+    position: relative;
+    inset: auto;
+    transform: none;
+    width: 100%;
+    padding: 8px max(18px, calc((100% - 400px) / 2)) 0;
+    border-radius: 0;
   }
 }
 @media (max-width: 600px) {
   /* Leaves room on the right, so the floating call and WhatsApp buttons never cover the pause button */
   .wipe {
-    left: 18px;
-    right: 84px;
-    width: auto;
-    transform: none;
     gap: 10px;
     padding-left: 18px;
+    padding-right: 100px;
   }
   .wipe label {
     width: min-content;

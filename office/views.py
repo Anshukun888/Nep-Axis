@@ -1,6 +1,7 @@
 from collections import Counter
 from datetime import timedelta
 from functools import wraps
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -13,7 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_http_methods
 
 from bookings.availability import Calendar, bookable_range
 from bookings.emails import KIND_FOR_STATUS
@@ -174,11 +175,23 @@ def week(request):
     return render(request, "office/week.html", context)
 
 
-@require_GET
+SEARCH = "booking_search"
+
+
+@require_http_methods(["GET", "POST"])
 @office_page("bookings.view_booking")
 def bookings(request):
-    """Every booking, with a search and a filter."""
-    words, chosen = request.GET.get("q", "").strip(), request.GET.get("status", "")
+    """Every booking, with a search and a filter.
+
+    The search words are sent by POST and kept in the session, so names and phone numbers never appear in a web
+    address, the browser history or the server logs. "found" in the address keeps them while turning pages.
+    """
+    chosen = request.GET.get("status", "")
+    if request.method == "POST":
+        request.session[SEARCH] = request.POST.get("q", "").strip()[:100]
+        query = {"status": chosen, "found": 1} if request.session[SEARCH] else {"status": chosen}
+        return redirect(f"{reverse('office_bookings')}?{urlencode({k: v for k, v in query.items() if v})}")
+    words = request.session.get(SEARCH, "") if request.GET.get("found") else ""
     rows = all_bookings().order_by("-date", "slot__start_time", "-id")
     if chosen in Status.values:
         rows = rows.filter(status=chosen)
@@ -193,7 +206,7 @@ def bookings(request):
         rows = rows.filter(found)
     page = Paginator(rows, 25).get_page(request.GET.get("page"))
     add_actions(page.object_list)
-    context = {"page": page, "q": words, "chosen": chosen, "statuses": [("", "All"), *Status.choices]}
+    context = {"page": page, "q": words, "found": "1" if words else "", "chosen": chosen, "statuses": [("", "All"), *Status.choices]}
     return render(request, "office/bookings.html", context)
 
 

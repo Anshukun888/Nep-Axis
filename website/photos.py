@@ -3,11 +3,16 @@
 import io
 import uuid
 
+from django import forms
 from django.core.files.base import ContentFile
 from django.db import models, transaction
 from PIL import Image, ImageCms, ImageOps
 
 MAX_SIDE = 1800
+MAX_MEGABYTES = 15
+MAX_PIXELS = 50_000_000  # A photo from a good phone has about 50 million. More can fill the server's memory.
+# The real kind of file, read from its contents. The name of a file can say anything.
+KINDS = {"JPEG", "PNG", "WEBP"}
 
 
 def clean_photo(file):
@@ -34,8 +39,39 @@ def clean_photo(file):
     return ContentFile(output.getvalue(), name=f"{uuid.uuid4().hex}.webp")
 
 
+class PhotoFormField(forms.ImageField):
+    """Accepts only real JPG, PNG and WebP photos that can be read to the end."""
+
+    default_error_messages = {
+        "invalid_image": "Upload a JPG, PNG or WebP photo. This file is not one, or it is damaged.",
+    }
+
+    def to_python(self, data):
+        if data and data.size > MAX_MEGABYTES * 1024 * 1024:
+            raise forms.ValidationError(f"This photo is too large. Please use one under {MAX_MEGABYTES} MB.")
+        file = super().to_python(data)
+        if file is None:
+            return None
+        image = file.image
+        if image.format not in KINDS:
+            raise forms.ValidationError(self.error_messages["invalid_image"], code="invalid_image")
+        if image.width * image.height > MAX_PIXELS:
+            raise forms.ValidationError("This photo has too many pixels. Please make it smaller first.")
+        try:
+            file.seek(0)
+            with Image.open(file) as photo:
+                photo.load()  # A file that ends too early is found here, not later when it is saved
+        except Exception as error:
+            raise forms.ValidationError(self.error_messages["invalid_image"], code="invalid_image") from error
+        file.seek(0)
+        return file
+
+
 class PhotoField(models.ImageField):
     """An ImageField that cleans new photos, and deletes files that are no longer used."""
+
+    def formfield(self, **kwargs):
+        return super().formfield(**{"form_class": PhotoFormField, **kwargs})
 
     def contribute_to_class(self, cls, name, **kwargs):
         super().contribute_to_class(cls, name, **kwargs)

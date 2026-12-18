@@ -1,5 +1,4 @@
 from django.conf import settings
-from django.core.cache import cache
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
@@ -8,6 +7,7 @@ from django.views.decorators.http import require_GET
 
 from bookings.availability import Calendar, day_problem, next_open_day, short_date
 from bookings.forms import MAX_BATHROOMS, MAX_BEDROOMS, BookingForm
+from bookings.limits import count, visitor_address
 from bookings.legal import PRIVACY_DATE, TERMS_DATE
 from bookings.models import HOUSE_CLEANING_SLUG, Booking, BusinessSettings, Extra, Frequency, Service, Suburb
 from bookings.pricing import work_out_price
@@ -82,17 +82,8 @@ def home(request):
     return show_home(request, BookingForm(initial=initial), quote=request.GET.get("quote", ""))
 
 
-def visitor_address(request):
-    if settings.BEHIND_PROXY:
-        # The proxy adds the real address at the end. Anything before it can be faked.
-        return request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[-1].strip() or "unknown"
-    return request.META.get("REMOTE_ADDR", "unknown")
-
-
 def too_many_requests(request):
-    key = f"booking-requests:{visitor_address(request)}"
-    cache.add(key, 0, timeout=3600)
-    return cache.incr(key) > settings.BOOKINGS_PER_HOUR
+    return count(f"booking-requests:{visitor_address(request)}", 3600) > settings.BOOKINGS_PER_HOUR
 
 
 @never_cache

@@ -68,9 +68,12 @@ def create_booking(data, *, by_staff=False):
     key = data.get("form_key")
     sent_before = key and Booking.objects.filter(token=key).first()
     if sent_before:
-        if (sent_before.service, sent_before.date, sent_before.slot) == (service, day, slot):
+        same_person = sent_before.contact_email == data["email"].lower() and sent_before.customer == find_customer(
+            data["phone"], data["email"]
+        )
+        if same_person and (sent_before.service, sent_before.date, sent_before.slot) == (service, day, slot):
             return sent_before
-        key = None  # The customer went back and changed the form, so this is another booking.
+        key = None  # The form was changed, or someone else sent the same key. This is another booking.
 
     state = Calendar(day, day).status(day, slot, service)
     if state != OPEN:

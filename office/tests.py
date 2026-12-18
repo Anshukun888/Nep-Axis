@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 from decimal import Decimal
 from io import BytesIO
+from time import time
 from unittest.mock import patch
 
 from django.contrib import admin
@@ -135,6 +136,58 @@ class AccessTests(OfficeTestCase):
 
     def test_pages_are_not_kept_by_the_browser(self):
         self.assertIn("no-store", self.client.get(reverse("office_home"))["Cache-Control"])
+
+
+@override_settings(WRONG_PASSWORDS_ALLOWED=3, WRONG_PASSWORD_WAIT=15 * 60)
+class LoginLimitTests(OfficeTestCase):
+    MESSAGE = "Too many wrong passwords"
+
+    def setUp(self):
+        super().setUp()
+        self.client.logout()
+
+    def log_in(self, password="test-only", page="office_login", username="owner", **headers):
+        return self.client.post(reverse(page), {"username": username, "password": password}, **headers)
+
+    def fail_login(self, times, **options):
+        for _ in range(times):
+            self.assertNotContains(self.log_in("wrong", **options), self.MESSAGE)
+
+    def test_right_password_works_before_the_limit(self):
+        self.fail_login(2)
+        self.assertEqual(self.log_in().status_code, 302)
+
+    def test_even_the_right_password_waits_after_the_limit(self):
+        self.fail_login(3)
+        self.assertContains(self.log_in(), self.MESSAGE)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_both_login_pages_and_all_usernames_share_the_limit(self):
+        self.fail_login(1)
+        self.fail_login(1, page="admin:login")
+        self.fail_login(1, username="helper")
+        for page in ["office_login", "admin:login"]:
+            with self.subTest(page=page):
+                self.assertContains(self.log_in(page=page), self.MESSAGE)
+
+    def test_login_opens_again_after_the_wait(self):
+        self.fail_login(3)
+        self.assertContains(self.log_in(), self.MESSAGE)
+        with patch("time.time", return_value=time() + 15 * 60 + 1):
+            self.assertEqual(self.log_in().status_code, 302)
+
+    def test_right_passwords_and_empty_forms_do_not_count(self):
+        for _ in range(4):
+            self.assertEqual(self.log_in().status_code, 302)
+            self.client.logout()
+            self.log_in("")
+        self.assertEqual(self.log_in().status_code, 302)
+
+    @override_settings(BEHIND_PROXY=True)
+    def test_other_connections_can_still_log_in(self):
+        self.fail_login(3, HTTP_X_FORWARDED_FOR="2.2.2.2")
+        self.assertContains(self.log_in(HTTP_X_FORWARDED_FOR="9.9.9.9, 2.2.2.2"), self.MESSAGE)
+        self.assertEqual(self.log_in(HTTP_X_FORWARDED_FOR="3.3.3.3").status_code, 302)
 
 
 class JobListTests(OfficeTestCase):
@@ -442,8 +495,9 @@ class WeekAndSearchTests(OfficeTestCase):
         first = self.make(Status.CONFIRMED, phone="0400 123 456")
         second = self.make(Status.NEW, phone="0400 777 888", slot=1)
 
-        def found(**query):
-            return set(self.client.get(reverse("office_bookings"), query).context["page"].object_list)
+        def found(q="", status=""):
+            url = reverse("office_bookings") + (f"?status={status}" if status else "")
+            return set(self.client.post(url, {"q": q}, follow=True).context["page"].object_list)
 
         self.assertEqual(found(), {first, second})
         self.assertEqual(found(status="new"), {second})

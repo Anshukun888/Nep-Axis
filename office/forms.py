@@ -1,7 +1,28 @@
 from django import forms
+from django.conf import settings
+from django.contrib.admin.forms import AdminAuthenticationForm
 
 from bookings.forms import BookingForm
+from bookings.limits import count, take_back, visitor_address
 from bookings.models import Booking, Extra, Frequency, Service
+
+
+class LimitedLoginForm(AdminAuthenticationForm):
+    """Both login pages use this form, so they share one limit on wrong passwords."""
+
+    def clean(self):
+        if not (self.cleaned_data.get("username") and self.cleaned_data.get("password")):
+            return super().clean()
+        # Count the try before checking it, so many tries at the same moment cannot pass the limit.
+        key = f"wrong-passwords:{visitor_address(self.request)}"
+        if count(key, settings.WRONG_PASSWORD_WAIT) > settings.WRONG_PASSWORDS_ALLOWED:
+            minutes = settings.WRONG_PASSWORD_WAIT // 60
+            raise forms.ValidationError(
+                f"Too many wrong passwords from this connection. Please try again in {minutes} minutes."
+            )
+        data = super().clean()
+        take_back(key)  # The password was right, so this try does not count.
+        return data
 
 
 class StaffBookingForm(BookingForm):

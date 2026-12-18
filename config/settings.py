@@ -10,12 +10,24 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env", override=True)
 
 DEBUG = os.getenv("DEBUG", "False") == "True"
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 SECRET_KEY = os.getenv("SECRET_KEY", "")
 if not SECRET_KEY:
-    if not DEBUG:
+    # This key is in the code for everyone to see, so it may only be used on this computer.
+    if not DEBUG or not set(ALLOWED_HOSTS) <= {"127.0.0.1", "localhost", "[::1]"}:
         raise ImproperlyConfigured("Set SECRET_KEY in the .env file.")
     SECRET_KEY = "local-development-only"
-ALLOWED_HOSTS = [h for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h]
+
+# True on the real live site. With DEBUG=False it is on unless .env says LIVE_SITE=False,
+# which is for running with DEBUG off on this computer, on plain http://127.0.0.1.
+LIVE_SITE = not DEBUG and os.getenv("LIVE_SITE", "True") != "False"
+# HTTPS only on the live site.
+SECURE_SSL_REDIRECT = SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = LIVE_SITE
+# How long browsers remember to use HTTPS only. Start small. Raise it (31536000 is a year) once HTTPS works well.
+SECURE_HSTS_SECONDS = int(os.getenv("HSTS_SECONDS") or 3600) if LIVE_SITE else 0
+# Staff are logged out after 12 hours, so a lost phone does not stay logged in for long.
+SESSION_COOKIE_AGE = 12 * 60 * 60
 
 INSTALLED_APPS = [
     "config.admin.OfficeAdminConfig",  # Django's admin with the owner's dashboard
@@ -31,6 +43,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.security.ContentSecurityPolicyMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -81,14 +94,18 @@ LANGUAGE_CODE = "en-au"
 TIME_ZONE = "Australia/Sydney"
 USE_TZ = True
 
-# Emails go through Gmail once both lines are in .env. Until then they are printed in the terminal.
+# Emails go through Gmail once both lines are in .env. Until then they are printed in the terminal on this computer.
+# On the live site they are not printed, because server logs must not hold customer details. Staff see them as failed.
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "").replace(" ", "")
 if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     DEFAULT_FROM_EMAIL = f"Nep-Axis Cleaning Service <{EMAIL_HOST_USER}>"
-else:
+elif not LIVE_SITE:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    DEFAULT_FROM_EMAIL = "Nep-Axis Cleaning Service <no-reply@nepaxis.example>"
+else:
+    EMAIL_BACKEND = "bookings.mail.NotSetUpBackend"
     DEFAULT_FROM_EMAIL = "Nep-Axis Cleaning Service <no-reply@nepaxis.example>"
 EMAIL_HOST = "smtp.gmail.com"
 EMAIL_PORT = 587
@@ -99,8 +116,14 @@ SITE_URL = (os.getenv("SITE_URL") or "http://127.0.0.1:8000").rstrip("/")
 
 # Booking requests allowed per hour from one internet connection.
 BOOKINGS_PER_HOUR = 5
+# Wrong passwords allowed from one internet connection, then how many seconds it must wait.
+WRONG_PASSWORDS_ALLOWED = 5
+WRONG_PASSWORD_WAIT = 15 * 60
 # Set to True only when the live site runs behind a proxy such as Nginx that sets X-Forwarded-For.
 BEHIND_PROXY = os.getenv("BEHIND_PROXY", "False") == "True"
+if BEHIND_PROXY:
+    # Nginx must set this header itself (proxy_set_header X-Forwarded-Proto $scheme), or the HTTPS redirect loops.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 LOGIN_URL = "office_login"
 LOGIN_REDIRECT_URL = "office_home"
@@ -121,5 +144,8 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Some Windows computers report the wrong type for these files.
 mimetypes.add_type("text/css", ".css", True)
 mimetypes.add_type("text/javascript", ".js", True)
+
+# The tests use plain http. Their own tests check the HTTPS settings above.
+TEST_RUNNER = "config.test_runner.TestRunner"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

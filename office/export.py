@@ -11,8 +11,8 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE, TYPE_STRING
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-# A booking's extras are in a column of the bookings. Logins and passwords are never exported.
-SKIP_MODELS = {"bookings.BookingExtra"}
+# A booking's extras are in a column of the bookings. Logins, passwords and the counts of limits.py are never exported.
+SKIP_MODELS = {"bookings.BookingExtra", "bookings.RequestCount"}
 # The token opens a customer's private page.
 SKIP_FIELDS = {"token", "claimed_at", "last_reminder_on"}
 FIRST = ["bookings.Booking", "bookings.Customer"]

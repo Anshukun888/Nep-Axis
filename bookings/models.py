@@ -429,3 +429,18 @@ class EmailLog(models.Model):
 
     def __str__(self):
         return self.get_kind_display()
+
+
+class RequestCount(models.Model):
+    """How many booking requests or wrong passwords came from one connection. See limits.py.
+
+    Kept in the database, so a restart does not reset it and every process of the live server shares it.
+    Holds a connection's network and a number only, never a name or a password.
+    """
+
+    key = models.CharField(max_length=100, unique=True)
+    count = models.PositiveIntegerField(default=0)
+    ends = models.FloatField(db_index=True, help_text="When the count starts again, in seconds since 1970.")
+
+    def __str__(self):
+        return self.key

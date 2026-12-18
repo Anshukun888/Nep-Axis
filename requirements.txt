@@ -1,5 +1,11 @@
-Django>=5.2,<5.3
-python-dotenv>=1.0
-whitenoise>=6.7
-Pillow>=11.3
-openpyxl>=3.1
+# Exact versions, tested together. To update: change a number, run the tests and pip-audit -r requirements.txt.
+Django==5.2.20
+python-dotenv==1.2.4
+whitenoise==6.12.0
+Pillow==13.0.0
+openpyxl==3.1.5
+# Needed by the packages above
+asgiref==3.14.0
+sqlparse==0.6.1
+tzdata==2026.6
+et_xmlfile==2.0.0

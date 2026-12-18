@@ -89,8 +89,11 @@ class PublicBookingEmailTests(EmailTestCase):
             self.assertNotIn(text, message.body + message.alternatives[0].content)
 
     def test_typed_html_is_escaped(self):
-        self.send_form(suburb="<b>Nowhere</b>")
-        self.assertNotIn("<b>Nowhere", self.sent_to("test@example.com")[0].alternatives[0].content)
+        self.send_form(name="<b>Nobody</b>")  # A suburb with < is refused, so the name carries it.
+        pages = [message.alternatives[0].content for message in mail.outbox]
+        self.assertTrue(pages)
+        self.assertTrue(any("&lt;b&gt;Nobody" in page for page in pages))
+        self.assertFalse(any("<b>Nobody" in page for page in pages))
 
     def test_owner_address_falls_back_to_the_gmail_account(self):
         self.change_settings(alert_email="")

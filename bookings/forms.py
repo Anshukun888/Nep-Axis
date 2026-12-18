@@ -1,3 +1,5 @@
+import re
+import unicodedata
 import uuid
 
 from django import forms
@@ -7,6 +9,9 @@ from .models import Booking, BusinessSettings, Frequency, Service, TimeSlot
 from .phones import validate_phone
 from .suburb_list import tidy_suburb
 
+# Letters, numbers, spaces, ' and -. A full stop only before a space or at the end, as in "St. Ives".
+# So the box cannot carry a web or email address into the emails the website sends.
+SUBURB_PATTERN = re.compile(r"[^\W_](?:[^\W_]|[ '’-]|\.(?= |$))*")
 MAX_BEDROOMS = 6
 MAX_BATHROOMS = 4
 # The calculator sits in another part of the page. This ties its inputs to the booking form.
@@ -99,8 +104,17 @@ class BookingForm(forms.Form):
             self.initial["date"] = self.initial.get("date") or next_open_day(service, self.settings_row) or first
         self.initial["frequency"] = self.fields["frequency"].queryset.first()
 
+    def clean_name(self):
+        name = self.cleaned_data["name"]
+        if any(unicodedata.category(letter).startswith("C") for letter in name):
+            raise forms.ValidationError("Enter your name on one line.")
+        return name
+
     def clean_suburb(self):
-        return tidy_suburb(self.cleaned_data["suburb"])
+        suburb = tidy_suburb(self.cleaned_data["suburb"])
+        if not SUBURB_PATTERN.fullmatch(suburb):
+            raise forms.ValidationError("Enter the name of your suburb only, for example Newtown.")
+        return suburb
 
     def clean_date(self):
         day = self.cleaned_data["date"]

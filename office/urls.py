@@ -1,8 +1,8 @@
-from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 
 from . import views
+from .forms import LimitedLoginForm
 
 urlpatterns = [
     path("", views.home, name="office_home"),
@@ -14,7 +14,7 @@ urlpatterns = [
     path("booking/<int:pk>/<str:status>/", views.status, name="office_status"),
     path(
         "login/",
-        LoginView.as_view(template_name="office/login.html", authentication_form=AdminAuthenticationForm),
+        LoginView.as_view(template_name="office/login.html", authentication_form=LimitedLoginForm),
         name="office_login",
     ),
     path("logout/", LogoutView.as_view(), name="office_logout"),

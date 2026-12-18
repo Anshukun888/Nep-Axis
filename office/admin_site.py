@@ -12,6 +12,12 @@ class OfficeAdminSite(admin.AdminSite):
     site_header = site_title = "Nep-Axis office"
     index_title = "Settings"
 
+    def login(self, request, extra_context=None):
+        from .forms import LimitedLoginForm  # The models are not ready when this file loads.
+
+        self.login_form = LimitedLoginForm
+        return super().login(request, extra_context)
+
     def index(self, request, extra_context=None):
         from .stats import dashboard  # The models are not ready when this file loads.
 

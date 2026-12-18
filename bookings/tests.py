@@ -18,6 +18,7 @@ from .models import (
     EmailLog,
     Extra,
     Frequency,
+    RequestCount,
     Service,
     Suburb,
     TimeSlot,
@@ -198,8 +199,8 @@ class AdminTests(TestCase):
         booking = make_booking(price_breakdown=[{"label": "Oven", "amount": "65.00"}])
         EmailLog.objects.create(booking=booking, kind=EmailLog.Kind.RECEIVED, recipient="test@example.com")
         for model in apps.get_app_config("bookings").get_models():
-            if model is BookingExtra:
-                continue  # Edited inside a booking.
+            if model in (BookingExtra, RequestCount):
+                continue  # Edited inside a booking, or not in the admin at all.
             name = model._meta.model_name
             with self.subTest(model=name):
                 list_page = self.client.get(reverse(f"admin:bookings_{name}_changelist"), follow=True)
