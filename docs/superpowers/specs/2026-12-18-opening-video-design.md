@@ -31,8 +31,14 @@ Changed again on 18 December 2026 at the owner's request: the film sits in a rou
 
 ## Footage
 Two wide CapCut AI clips, joined while foam covers the glass, saved as `static/video/opening.mp4`
-(and `opening-small.mp4` and the two pictures). The top strip with the CapCut AI mark is cropped off.
-Still to do: the owner checks that their CapCut plan allows business use without the mark.
+(and `opening-small.mp4` and the two pictures). On 19 December 2026 the clips were replaced by 4K versions. The film is 2560 x 1366, and 1440 x 1440 on phones (sharp phone screens need it).
+The top strip with the CapCut AI and PixVerse marks is cropped off (11% in clip 1, 7% in clip 2), and what is left
+of the PixVerse mark in clip 2 is painted out. The film has 259 frames at 30 a second with a keyframe every 8,
+so scrolling can jump to any moment. `CUT` in `opening.js` depends on these timings.
+Until scrolling starts, `opening.jpg` (or `opening-small.jpg`) covers the film and then fades away. It is the first
+frame of clip 1 with the detail of a sharper AI photo from the owner fitted onto the cleaner, in the same pose.
+If the film changes, make these pictures again, or the cleaner jumps when scrolling starts.
+Still to do: the owner checks that their CapCut and PixVerse plans allow business use without the marks.
 
 ## Left to the builder
 Joining and compressing the clips, file formats, the exact headline, and the fade timings.

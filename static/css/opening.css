@@ -37,6 +37,14 @@
     transform: scale(1.1);
   }
 }
+/* The sharp still picture covers the film until scrolling starts. opening.js sets --still (1 = picture showing). */
+#opening .film {
+  isolation: isolate;
+}
+#opening .film img {
+  z-index: 1;
+  opacity: var(--still, 1);
+}
 #opening .film video {
   visibility: hidden;
 }

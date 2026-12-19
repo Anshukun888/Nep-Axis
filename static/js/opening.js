@@ -38,14 +38,20 @@
     // 0 to 1 and back to 0 while the scroll goes from a to b
     const during = (a, b) => Math.min(goal - a, b - goal) / 0.05;
 
+    // The still picture has the pose of the first moment of the film, so one fades into the other.
+    // The film waits on that moment for the first 2% of the scroll.
+    const FADE = 0.02;
+    const still = (v) => box.style.setProperty("--still", clamp(v).toFixed(3));
+
     const follow = () => {
       raf = 0;
       if (calm.matches || !film.readyState) return;
       now = now < 0 ? goal : now + (goal - now) * 0.12; // A page opened halfway starts there
       if (Math.abs(goal - now) < 0.0005) now = goal;
-      const time = moment(now),
+      const time = moment(Math.max(0, now - FADE) / (1 - FADE)),
         late = Math.abs(film.currentTime - time) > 0.01;
       if (late && !film.seeking) film.currentTime = time;
+      if (film.readyState > 1) still(1 - now / FADE); // Only once there is a frame to show
       if (now != goal || late) go();
     };
     const go = () => (raf ||= requestAnimationFrame(follow));
@@ -75,8 +81,17 @@
     };
 
     film.addEventListener("loadedmetadata", start);
-    film.addEventListener("loadeddata", () => film.parentElement.classList.add("ready"));
-    calm.addEventListener("change", () => film.readyState && start());
+    film.addEventListener("loadeddata", () => {
+      film.parentElement.classList.add("ready");
+      if (calm.matches) still(0);
+      else go();
+    });
+    film.addEventListener("seeked", go);
+    calm.addEventListener("change", () => {
+      if (!film.readyState) return;
+      if (calm.matches) still(0);
+      start();
+    });
     addEventListener("scroll", scroll, { passive: true });
     addEventListener("resize", scroll);
     const small = matchMedia("(max-width: 799px), (max-aspect-ratio: 1/1)").matches;
