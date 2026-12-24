@@ -5,7 +5,7 @@ The design is finished and approved. The work left is the backend and the extra 
 
 ## Stack
 - Django 5.2, templates, plain CSS and JavaScript. No React, no Tailwind, no WordPress, no build step.
-- SQLite while building, PostgreSQL on the live server.
+- SQLite, also on the live server (PythonAnywhere free plan, which has no PostgreSQL).
 - Chart.js for dashboard charts only.
 - Time zone Australia/Sydney, currency AUD. Use timezone-aware dates everywhere.
 

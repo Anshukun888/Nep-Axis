@@ -73,7 +73,7 @@ TEMPLATES = [
     },
 ]
 
-# SQLite while building. Phase 7 adds PostgreSQL for the live server.
+# SQLite here and on the live server (PythonAnywhere free plan, which has no PostgreSQL).
 # IMMEDIATE makes SQLite lock at the start of a transaction, so two bookings cannot take the last place.
 DATABASES = {
     "default": {
